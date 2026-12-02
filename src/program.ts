@@ -5,6 +5,8 @@ import { installAssistantsCommand } from "./commands/install-assistants.js";
 import { uninstallAssistantsCommand } from "./commands/uninstall-assistants.js";
 import { statusCommand } from "./commands/status.js";
 import { AssistantId } from "./contracts/assistants.js";
+import { UserFacingError } from "./lib/errors.js";
+import { RETIRED_ASSISTANTS } from "./services/assistants/retired.js";
 import { PluginGroup, PLUGIN_GROUPS } from "./services/assistants/summonables.js";
 
 type PackageManifest = {
@@ -99,8 +101,13 @@ function parseAssistantSelection(value?: string): AssistantId[] | undefined {
       return ['claude'];
     case 'codex':
       return ['codex'];
-    default:
-      throw new Error(`Unknown assistant target "${value}". Use one of: all, copilot, claude, codex.`);
+    default: {
+      const retired = RETIRED_ASSISTANTS.find((assistant) => assistant.id === normalized);
+      const reason = retired
+        ? `${retired.name} is no longer supported by Forge; its previously installed assets are cleaned up on every install.`
+        : `Unknown assistant target "${value}".`;
+      throw new UserFacingError(`${reason} Use one of: all, copilot, claude, codex.`);
+    }
   }
 }
 
@@ -120,6 +127,6 @@ function parsePluginSelection(value?: string): PluginGroup[] | undefined {
     case 'all':
       return [...PLUGIN_GROUPS];
     default:
-      throw new Error(`Unknown plugin group "${value}". Use one of: core, elevate, ops, all.`);
+      throw new UserFacingError(`Unknown plugin group "${value}". Use one of: core, elevate, ops, all.`);
   }
 }

@@ -334,8 +334,8 @@ export function renderInteractiveInstallerScreen(version: string, styling: Insta
   ].map((line) => styling.cyan(line));
 
   const runtimeLines = INTERACTIVE_CHOICES.map((choice) => {
-    if (choice.choice === '4') {
-      return `  ${styling.bold('4)')} ${styling.bold('All')}`;
+    if (choice.assistants === DEFAULT_ASSISTANTS) {
+      return `  ${styling.bold(`${choice.choice})`)} ${styling.bold(choice.label)}`;
     }
 
     return `  ${styling.bold(`${choice.choice})`)} ${padLabel(choice.label, 15)} ${styling.dim(`(${choice.pathLabel})`)}`;

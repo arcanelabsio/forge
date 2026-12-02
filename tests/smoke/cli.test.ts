@@ -305,12 +305,25 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       }
     }, 20000);
 
-    it('rejects the removed gemini assistant target without writing to ~/.gemini', async () => {
+    it('rejects the removed gemini assistant target as a usage error without writing to ~/.gemini', async () => {
       const { exitCode, stderr } = await runCLI(['--assistants', 'gemini'], tempRepoPath, {}).catch((error) => error);
 
       expect(exitCode).toBe(1);
-      expect(stderr).toContain('Unknown assistant target "gemini"');
+      expect(stderr).toContain('Gemini is no longer supported by Forge');
+      expect(stderr).toContain('Use one of: all, copilot, claude, codex.');
+      expect(stderr).not.toContain('An unexpected error occurred');
+      expect(stderr).not.toContain('please report it');
       expect(await fileExists(join(tempHomePath, '.gemini'))).toBe(false);
+    });
+
+    it('reports unknown assistant targets and plugin groups as usage errors, not bugs', async () => {
+      for (const args of [['--assistants', 'cursor'], ['--plugins', 'nope']]) {
+        const { exitCode, stderr } = await runCLI(args, tempRepoPath, {}).catch((error) => error);
+
+        expect(exitCode).toBe(1);
+        expect(stderr).toMatch(/Unknown (assistant target "cursor"|plugin group "nope")/);
+        expect(stderr).not.toContain('An unexpected error occurred');
+      }
     });
   });
 
