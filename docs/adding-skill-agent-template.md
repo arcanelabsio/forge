@@ -1,6 +1,6 @@
 # Template: Add a New Skill/Agent Across Systems
 
-Use this checklist when adding a new Forge plugin capability that should install into Copilot, Claude, Codex, and Gemini.
+Use this checklist when adding a new Forge plugin capability that should install into Copilot, Claude, and Codex.
 
 ## 1) Define Inputs
 
@@ -15,7 +15,7 @@ Fill these before editing code:
 Rules:
 
 - Keep `ENTRY_ID` stable after release.
-- Prefix with `forge-` so Claude and Gemini still expose the namespaced `forge:...` command form.
+- Prefix with `forge-` so Claude still exposes the namespaced `forge:...` command form.
 
 ## 2) Add The Plugin Entry
 
@@ -88,7 +88,6 @@ Verify:
 - Copilot: `~/.copilot/agents/ENTRY_ID.agent.md`, `~/.copilot/skills/ENTRY_ID/SKILL.md`
 - Claude: `~/.claude/commands/<namespace>/<local>.md`, `~/.claude/agents/ENTRY_ID.md`, `~/.claude/forge/workflows/<local>.md`
 - Codex: `~/.codex/skills/ENTRY_ID/SKILL.md`, `~/.codex/agents/ENTRY_ID.md`, `~/.codex/agents/ENTRY_ID.toml`, `~/.codex/forge/workflows/<local>.md`
-- Gemini: `~/.gemini/commands/<namespace>/<local>.toml`, `~/.gemini/agents/ENTRY_ID.md`, `~/.gemini/forge/workflows/<local>.md`
 
 ## 5) Update Installer UX Copy
 
@@ -102,7 +101,7 @@ At minimum update:
 
 - `tests/unit/services/assistant-exposure.test.ts`
 - `tests/unit/services/claude-assistants.test.ts`
-- `tests/unit/services/codex-gemini-assistants.test.ts`
+- `tests/unit/services/codex-assistants.test.ts`
 - `tests/smoke/cli.test.ts`
 
 Preserve these expectations:
@@ -134,7 +133,7 @@ node dist/cli.js --assistants codex
 ## Done Criteria
 
 - New plugin appears in `forgePlugins`.
-- All four assistant systems install valid assets for the new id.
+- All three assistant systems install valid assets for the new id.
 - Installed assets explain the correct read-only `gh` path for the new plugin.
 - Managed and user customization markers remain intact after reinstall.
 - Legacy bundled runtime files are still cleaned up on reinstall.

@@ -88,11 +88,10 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       expect(stdout).toContain(`Installing Forge Copilot assets to ${copilotRoot}`);
       expect(stdout).toContain(`Installing Forge Claude assets to ${claudeRoot}`);
       expect(stdout).toContain(`Installing Forge Codex assets to ${codexRoot}`);
-      expect(stdout).toContain(`Installing Forge Gemini assets to ${geminiRoot}`);
+      expect(stdout).not.toContain('Gemini');
       expect(stdout).toContain('✅ copilot');
       expect(stdout).toContain('✅ claude');
       expect(stdout).toContain('✅ codex');
-      expect(stdout).toContain('✅ gemini');
 
       expect(await fileExists(join(copilotRoot, 'agents/forge-discussion-analyzer.agent.md'))).toBe(true);
       expect(await fileExists(join(copilotRoot, 'skills/forge-discussion-analyzer/SKILL.md'))).toBe(true);
@@ -115,12 +114,8 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       expect(await fileExists(join(codexRoot, 'skills/forge-pr-comments-analyzer/SKILL.md'))).toBe(true);
       expect(await fileExists(join(codexRoot, 'agents/forge-pr-comments-analyzer.toml'))).toBe(true);
 
-      expect(await fileExists(join(geminiRoot, 'commands/forge/discussion-analyzer.toml'))).toBe(true);
-      expect(await fileExists(join(geminiRoot, 'agents/forge-discussion-analyzer.md'))).toBe(true);
-      expect(await fileExists(join(geminiRoot, 'forge/workflows/discussion-analyzer.md'))).toBe(true);
-      expect(await fileExists(join(geminiRoot, 'commands/forge/issue-analyzer.toml'))).toBe(true);
-      expect(await fileExists(join(geminiRoot, 'commands/forge/pr-comments-analyzer.toml'))).toBe(true);
-      expect(await fileExists(join(geminiRoot, 'agents/forge-pr-comments-analyzer.md'))).toBe(true);
+      // Gemini support was dropped: install must not touch ~/.gemini
+      expect(await fileExists(geminiRoot)).toBe(false);
 
       // Coaching plugins should NOT be installed by default
       expect(await fileExists(join(copilotRoot, 'agents/forge-commit-craft-coach.agent.md'))).toBe(false);
@@ -133,10 +128,8 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       expect(await fileExists(join(copilotRoot, 'forge/bin/forge.mjs'))).toBe(false);
       expect(await fileExists(join(claudeRoot, 'forge/bin/forge.mjs'))).toBe(false);
       expect(await fileExists(join(codexRoot, 'forge/bin/forge.mjs'))).toBe(false);
-      expect(await fileExists(join(geminiRoot, 'forge/bin/forge.mjs'))).toBe(false);
 
       expect(await fileExists(join(tempRepoPath, '.codex'))).toBe(false);
-      expect(await fileExists(join(tempRepoPath, '.gemini'))).toBe(false);
       expect(await fileExists(join(tempHomePath, '.config/gh'))).toBe(false);
     }, 20000);
 
@@ -186,7 +179,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       const claudeCommand = await readFile(join(tempHomePath, '.claude/commands/forge/issue-analyzer.md'), 'utf8');
       const codexSkill = await readFile(join(tempHomePath, '.codex/skills/forge-pr-comments-analyzer/SKILL.md'), 'utf8');
       const codexAgentToml = await readFile(join(tempHomePath, '.codex/agents/forge-discussion-analyzer.toml'), 'utf8');
-      const geminiCommand = await readFile(join(tempHomePath, '.gemini/commands/forge/discussion-analyzer.toml'), 'utf8');
 
       expect(copilotAgent).toContain('gh api graphql');
       expect(copilotAgent).not.toContain('forge.mjs');
@@ -202,10 +194,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
 
       expect(codexAgentToml).toContain('gh api graphql');
       expect(codexAgentToml).not.toContain('forge.mjs');
-
-      expect(geminiCommand).toContain('gh api graphql');
-      expect(geminiCommand).not.toContain('forge.mjs');
-      expect(geminiCommand).not.toContain('--run');
     });
 
     it('preserves user customizations for managed markdown assets on reinstall', async () => {
@@ -213,7 +201,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       const copilotSkillPath = join(tempHomePath, '.copilot/skills/forge-discussion-analyzer/SKILL.md');
       const claudeCommandPath = join(tempHomePath, '.claude/commands/forge/discussion-analyzer.md');
       const codexSkillPath = join(tempHomePath, '.codex/skills/forge-discussion-analyzer/SKILL.md');
-      const geminiAgentPath = join(tempHomePath, '.gemini/agents/forge-discussion-analyzer.md');
 
       await writeFile(
         copilotSkillPath,
@@ -239,33 +226,22 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
         ),
         'utf8',
       );
-      await writeFile(
-        geminiAgentPath,
-        (await readFile(geminiAgentPath, 'utf8')).replace(
-          '<!-- Add team- or user-specific Gemini agent instructions below this line. -->',
-          'Team custom Gemini agent instruction',
-        ),
-        'utf8',
-      );
 
       await runCLI([]);
 
       expect(await readFile(copilotSkillPath, 'utf8')).toContain('Team custom Copilot skill instruction');
       expect(await readFile(claudeCommandPath, 'utf8')).toContain('Team custom Claude command instruction');
       expect(await readFile(codexSkillPath, 'utf8')).toContain('Team custom Codex skill instruction');
-      expect(await readFile(geminiAgentPath, 'utf8')).toContain('Team custom Gemini agent instruction');
     }, 20000);
 
     it('removes legacy runtime artifacts on reinstall while preserving workflows', async () => {
       const copilotRoot = join(tempHomePath, '.copilot');
       const claudeRoot = join(tempHomePath, '.claude');
       const codexRoot = join(tempHomePath, '.codex');
-      const geminiRoot = join(tempHomePath, '.gemini');
 
       await createLegacyRuntime(copilotRoot);
       await createLegacyRuntime(claudeRoot);
       await createLegacyRuntime(codexRoot);
-      await createLegacyRuntime(geminiRoot);
 
       const { exitCode } = await runCLI([]);
 
@@ -284,10 +260,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       expect(await fileExists(join(codexRoot, 'forge/bin/forge.mjs'))).toBe(false);
       expect(await fileExists(join(codexRoot, 'forge/forge-file-manifest.json'))).toBe(false);
       expect(await fileExists(join(codexRoot, 'forge/workflows/discussion-analyzer.md'))).toBe(true);
-
-      expect(await fileExists(join(geminiRoot, 'forge/bin/forge.mjs'))).toBe(false);
-      expect(await fileExists(join(geminiRoot, 'forge/forge-file-manifest.json'))).toBe(false);
-      expect(await fileExists(join(geminiRoot, 'forge/workflows/discussion-analyzer.md'))).toBe(true);
     }, 20000);
 
     it('shows installer detail lines only in verbose mode', async () => {
@@ -317,11 +289,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
         {
           assistant: 'codex',
           expected: (homePath: string) => join(homePath, '.codex/skills/forge-discussion-analyzer/SKILL.md'),
-          unexpected: (homePath: string) => join(homePath, '.gemini/commands/forge/discussion-analyzer.toml'),
-        },
-        {
-          assistant: 'gemini',
-          expected: (homePath: string) => join(homePath, '.gemini/commands/forge/discussion-analyzer.toml'),
           unexpected: (homePath: string) => join(homePath, '.copilot/agents/forge-discussion-analyzer.agent.md'),
         },
       ] as const;
@@ -336,6 +303,71 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
         expect(await fileExists(testCase.expected(tempHomePath))).toBe(true);
         expect(await fileExists(testCase.unexpected(tempHomePath))).toBe(false);
       }
+    }, 20000);
+
+    it('rejects the removed gemini assistant target as a usage error without writing to ~/.gemini', async () => {
+      const { exitCode, stderr } = await runCLI(['--assistants', 'gemini'], tempRepoPath, {}).catch((error) => error);
+
+      expect(exitCode).toBe(1);
+      expect(stderr).toContain('Gemini is no longer supported by Forge');
+      expect(stderr).toContain('Use one of: all, copilot, claude, codex.');
+      expect(stderr).not.toContain('An unexpected error occurred');
+      expect(stderr).not.toContain('please report it');
+      expect(await fileExists(join(tempHomePath, '.gemini'))).toBe(false);
+    });
+
+    it('reports unknown assistant targets and plugin groups as usage errors, not bugs', async () => {
+      for (const args of [['--assistants', 'cursor'], ['--plugins', 'nope']]) {
+        const { exitCode, stderr } = await runCLI(args, tempRepoPath, {}).catch((error) => error);
+
+        expect(exitCode).toBe(1);
+        expect(stderr).toMatch(/Unknown (assistant target "cursor"|plugin group "nope")/);
+        expect(stderr).not.toContain('An unexpected error occurred');
+      }
+    });
+  });
+
+  describe('retired assistant upgrade path', () => {
+    async function seedGemini1xInstall(): Promise<string> {
+      const geminiRoot = join(tempHomePath, '.gemini');
+      await mkdir(join(geminiRoot, 'commands/forge'), { recursive: true });
+      await mkdir(join(geminiRoot, 'agents'), { recursive: true });
+      await writeFile(join(geminiRoot, 'commands/forge/discussion-analyzer.toml'), 'prompt = "x"\n', 'utf8');
+      await writeFile(
+        join(geminiRoot, 'agents/forge-discussion-analyzer.md'),
+        '<!-- BEGIN FORGE MANAGED BLOCK -->\nx\n<!-- END FORGE MANAGED BLOCK -->\n',
+        'utf8',
+      );
+      await createLegacyRuntime(geminiRoot);
+      await writeFile(join(geminiRoot, 'settings.json'), '{}', 'utf8');
+      return geminiRoot;
+    }
+
+    it('removes Forge-created Gemini assets on any install and keeps the user\'s Gemini config', async () => {
+      const geminiRoot = await seedGemini1xInstall();
+
+      const { exitCode, stdout } = await runCLI(['--assistants', 'claude']);
+
+      expect(exitCode).toBe(0);
+      expect(stdout).toContain('🧹 gemini');
+      expect(await fileExists(join(geminiRoot, 'commands/forge'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'agents/forge-discussion-analyzer.md'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'forge'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'settings.json'))).toBe(true);
+
+      const rerun = await runCLI(['--assistants', 'claude']);
+      expect(rerun.stdout).not.toContain('🧹 gemini');
+    }, 20000);
+
+    it('removes Forge-created Gemini assets on uninstall', async () => {
+      const geminiRoot = await seedGemini1xInstall();
+
+      const { exitCode, stdout } = await runCLI(['--uninstall']);
+
+      expect(exitCode).toBe(0);
+      expect(stdout).toContain('🧹 gemini');
+      expect(await fileExists(join(geminiRoot, 'commands/forge'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'settings.json'))).toBe(true);
     }, 20000);
   });
 
@@ -355,7 +387,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       expect(stdout).toContain('✅ copilot');
       expect(stdout).toContain('✅ claude');
       expect(stdout).toContain('✅ codex');
-      expect(stdout).toContain('✅ gemini');
 
       expect(await fileExists(join(tempHomePath, '.copilot/agents/forge-discussion-analyzer.agent.md'))).toBe(false);
       expect(await fileExists(join(tempHomePath, '.copilot/skills/forge-discussion-analyzer/SKILL.md'))).toBe(false);
@@ -364,8 +395,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       expect(await fileExists(join(tempHomePath, '.claude/forge/workflows/discussion-analyzer.md'))).toBe(false);
       expect(await fileExists(join(tempHomePath, '.codex/skills/forge-discussion-analyzer/SKILL.md'))).toBe(false);
       expect(await fileExists(join(tempHomePath, '.codex/agents/forge-discussion-analyzer.toml'))).toBe(false);
-      expect(await fileExists(join(tempHomePath, '.gemini/commands/forge/discussion-analyzer.toml'))).toBe(false);
-      expect(await fileExists(join(tempHomePath, '.gemini/agents/forge-discussion-analyzer.md'))).toBe(false);
 
       expect(await fileExists(join(tempHomePath, '.claude/forge/bin/forge.mjs'))).toBe(false);
       expect(await fileExists(join(tempHomePath, '.claude/forge'))).toBe(false);
@@ -391,7 +420,6 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
 
       expect(await fileExists(join(tempHomePath, '.copilot/agents/forge-discussion-analyzer.agent.md'))).toBe(true);
       expect(await fileExists(join(tempHomePath, '.codex/skills/forge-discussion-analyzer/SKILL.md'))).toBe(true);
-      expect(await fileExists(join(tempHomePath, '.gemini/commands/forge/discussion-analyzer.toml'))).toBe(true);
     }, 20000);
   });
 
@@ -400,7 +428,7 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       const { stdout } = await runCLI(['--help']);
 
       expect(stdout).toContain('Usage: forge');
-      expect(stdout).toContain('Install or remove Forge assistant assets for Copilot, Claude, Codex, and Gemini');
+      expect(stdout).toContain('Install or remove Forge assistant assets for Copilot, Claude, and Codex');
       expect(stdout).toContain('--assistants <targets>');
       expect(stdout).toContain('--plugins <group>');
       expect(stdout).toContain('--uninstall');
@@ -456,7 +484,7 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
 
         expect(exitCode).toBe(0);
         expect(stdout).toContain('Usage: forge');
-        expect(stdout).toContain('Install or remove Forge assistant assets for Copilot, Claude, Codex, and Gemini');
+        expect(stdout).toContain('Install or remove Forge assistant assets for Copilot, Claude, and Codex');
 
         const installRun = await execa(forgeBin, [], {
           cwd: installPath,
@@ -472,11 +500,10 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
         expect(await fileExists(join(packedHomePath, '.copilot/agents/forge-discussion-analyzer.agent.md'))).toBe(true);
         expect(await fileExists(join(packedHomePath, '.claude/commands/forge/discussion-analyzer.md'))).toBe(true);
         expect(await fileExists(join(packedHomePath, '.codex/skills/forge-discussion-analyzer/SKILL.md'))).toBe(true);
-        expect(await fileExists(join(packedHomePath, '.gemini/commands/forge/discussion-analyzer.toml'))).toBe(true);
+        expect(await fileExists(join(packedHomePath, '.gemini'))).toBe(false);
         expect(await fileExists(join(packedHomePath, '.copilot/forge/bin/forge.mjs'))).toBe(false);
         expect(await fileExists(join(packedHomePath, '.claude/forge/bin/forge.mjs'))).toBe(false);
         expect(await fileExists(join(installPath, '.codex'))).toBe(false);
-        expect(await fileExists(join(installPath, '.gemini'))).toBe(false);
       } finally {
         await safeRm(installPath);
         await safeRm(packedHomePath);

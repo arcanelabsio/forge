@@ -9,7 +9,7 @@
 
 **Give your AI coding assistant superpowers over your GitHub workflow.**
 
-Forge is a single CLI that installs plugins into GitHub Copilot, Claude Code, Codex, and Gemini CLI — so every assistant in your toolkit can analyze discussions, review PRs, and coach you on engineering quality. One install, four assistants, zero lock-in.
+Forge is a single CLI that installs plugins into GitHub Copilot, Claude Code, and Codex — so every assistant in your toolkit can analyze discussions, review PRs, and coach you on engineering quality. One install, three assistants, zero lock-in.
 
 ## Quick Start
 
@@ -109,7 +109,6 @@ npx forge-ai-assist@latest status
 | **GitHub Copilot** | `/agent` → select a `forge-*` agent |
 | **Claude Code** | `/forge:discussion-analyzer`, `/forge:issue-analyzer`, etc. |
 | **Codex** | `$forge-discussion-analyzer`, `$forge-issue-analyzer`, etc. |
-| **Gemini CLI** | `forge:discussion-analyzer`, `forge:issue-analyzer`, etc. |
 
 ## How It Works
 

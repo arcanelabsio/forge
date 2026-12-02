@@ -374,7 +374,6 @@ export const forgePRReviewerEntry: ForgePlugin = {
     'Lenses: run the deep pass as sequential lens passes over the high-risk set — security, correctness, API compatibility, performance, tests. Re-read the ledger at the start of each lens; do not rely on earlier conversation context.',
     'Report: output a coverage table with every file and its status (deep-reviewed / scanned / skipped / flagged), findings ranked by severity with file:line citations, and a mandatory "Needs a human" section listing any risk-4+ file not deep-reviewed, any partial change graph, and anything the agent could not verify.',
   ],
-  allowEmptyArguments: true,
   metadata: {
     analyzerDomain: 'pr-deep-review',
   },

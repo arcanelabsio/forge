@@ -3,7 +3,6 @@ import { ForgePlugin } from '../../contracts/forge-plugin.js';
 import { claudeAdapter } from './claude.js';
 import { codexAdapter } from './codex.js';
 import { copilotAdapter } from './copilot.js';
-import { geminiAdapter } from './gemini.js';
 
 /**
  * Interface for an assistant-specific adapter.
@@ -100,4 +99,3 @@ export const assistantRegistry = new AssistantRegistry();
 assistantRegistry.register(claudeAdapter);
 assistantRegistry.register(codexAdapter);
 assistantRegistry.register(copilotAdapter);
-assistantRegistry.register(geminiAdapter);

@@ -24,12 +24,6 @@ For `gh copilot`, Forge also installs matching skills under `~/.copilot/skills/`
 2. Codex also gets matching agent files under `~/.codex/agents/`
 3. The installed skill and workflow instruct Codex to run read-only `gh`/`git` commands directly
 
-### Gemini CLI
-
-1. Use a command: `forge:discussion-analyzer`, `forge:issue-analyzer`, `forge:pr-comments-analyzer`, `forge:commit-craft-coach`, `forge:pr-architect`, `forge:review-quality-coach`, or `forge:release-notes-generator`
-2. Gemini also gets matching agents under `~/.gemini/agents/`
-3. The installed command prompt points Gemini at the same read-only `gh`/`git` workflow
-
 ## Installed File Locations
 
 Forge installs managed files into each assistant's config directory:
@@ -39,7 +33,6 @@ Forge installs managed files into each assistant's config directory:
 | Copilot | `~/.copilot` | `agents/{id}.agent.md`, `skills/{id}/SKILL.md` |
 | Claude | `~/.claude` | `commands/forge/{name}.md`, `agents/{id}.md`, `forge/workflows/{name}.md` |
 | Codex | `~/.codex` | `skills/{id}/SKILL.md`, `agents/{id}.md`, `agents/{id}.toml`, `forge/workflows/{name}.md` |
-| Gemini | `~/.gemini` | `commands/forge/{name}.toml`, `agents/{id}.md`, `forge/workflows/{name}.md` |
 
 Example for `forge-discussion-analyzer`:
 
@@ -53,9 +46,6 @@ Example for `forge-discussion-analyzer`:
 ~/.codex/agents/forge-discussion-analyzer.md
 ~/.codex/agents/forge-discussion-analyzer.toml
 ~/.codex/forge/workflows/discussion-analyzer.md
-~/.gemini/commands/forge/discussion-analyzer.toml
-~/.gemini/agents/forge-discussion-analyzer.md
-~/.gemini/forge/workflows/discussion-analyzer.md
 ```
 
 ## Custom Instructions
@@ -71,7 +61,7 @@ Your custom instructions here — Forge will never overwrite this section.
 - Add your own instructions inside the `BEGIN USER CUSTOMIZATIONS` / `END USER CUSTOMIZATIONS` markers
 - Leave the Forge-managed section unchanged
 - Reinstalls replace only the Forge-managed block, so your custom instructions stay intact
-- This works across all four assistants
+- This works across all three assistants
 
 ## Plugin Reference
 
@@ -107,8 +97,12 @@ npm_config_prefer_online=true npx forge-ai-assist@latest
 
 ### Forge doesn't install into `~/.config/gh`
 
-This is by design. Forge installs into `~/.copilot`, `~/.claude`, `~/.codex`, and `~/.gemini` only.
+This is by design. Forge installs into `~/.copilot`, `~/.claude`, and `~/.codex` only.
 
 ### Legacy runtime cleanup
 
 If you used an older version of Forge that shipped a bundled runtime, reinstalling will automatically clean up those legacy files (`forge/bin`, `forge/dist`, `forge/node_modules`, etc.).
+
+### Retired assistants (Gemini CLI)
+
+Forge 2.0 dropped Gemini CLI. Every install or uninstall removes what earlier Forge versions wrote under `~/.gemini`, whichever assistants you select: `~/.gemini/forge/`, `~/.gemini/commands/forge/`, and `forge-*` agent files that carry the Forge managed marker. Your own Gemini configuration and files are left alone. Customizations you added inside Forge's Gemini agent files are removed with them.

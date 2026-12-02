@@ -41,3 +41,4 @@ Chosen option and the one-line reason.
 - [ADR-0001](0001-define-once-render-to-many.md) — Plugin definition is assistant-agnostic; adapters render.
 - [ADR-0002](0002-direct-gh-execution-no-bundled-runtime.md) — Assistants call `gh` directly; Forge ships no runtime.
 - [ADR-0003](0003-managed-block-markers-preserve-user-edits.md) — Installs use managed-block markers.
+- [ADR-0004](0004-drop-gemini-adapter.md) — Gemini CLI is no longer supported; upgrades clean up its assets.

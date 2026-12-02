@@ -2,7 +2,7 @@
  * Supported assistant identifiers and capability contracts.
  */
 
-export type AssistantId = 'claude' | 'copilot' | 'codex' | 'gemini';
+export type AssistantId = 'claude' | 'copilot' | 'codex';
 
 export interface AssistantCapability {
   /** Unique identifier for the assistant */

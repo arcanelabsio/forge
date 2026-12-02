@@ -3,8 +3,10 @@ import path from 'node:path';
 import { assistantInstallService } from '../services/assistants/install.js';
 import { AssistantId, AssistantOperationResult } from '../contracts/assistants.js';
 import { PluginGroup } from '../services/assistants/summonables.js';
+import { cleanupRetiredAssistants } from '../services/assistants/retired.js';
+import { buildRetiredCleanupLines } from './install-assistants.js';
 
-const DEFAULT_ASSISTANTS: AssistantId[] = ['copilot', 'claude', 'codex', 'gemini'];
+const DEFAULT_ASSISTANTS: AssistantId[] = ['copilot', 'claude', 'codex'];
 
 /**
  * Handles the CLI surface for removing Forge-managed assistant assets.
@@ -37,6 +39,14 @@ export async function uninstallAssistantsCommand(
     }
   }
 
+  const retiredResults = await cleanupRetiredAssistants();
+  for (const line of buildRetiredCleanupLines(retiredResults, { interactive: false, verbose: options.verbose })) {
+    console.log(line);
+  }
+  if (retiredResults.length > 0) {
+    removedAnyAssets = true;
+  }
+
   if (removedAnyAssets) {
     console.log('Forge assistant assets were removed for the selected assistant targets.');
     return;
@@ -61,10 +71,6 @@ function printUninstallTargets(assistantIds: AssistantId[], _cwd: string = proce
 
   if (assistantIds.includes('codex')) {
     console.log(`Removing Forge Codex assets from ${path.join(os.homedir(), '.codex')}...`);
-  }
-
-  if (assistantIds.includes('gemini')) {
-    console.log(`Removing Forge Gemini assets from ${path.join(os.homedir(), '.gemini')}...`);
   }
 }
 

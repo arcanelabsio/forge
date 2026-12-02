@@ -17,7 +17,6 @@ interface AnalyzerPromptContext {
 interface AnalyzerExecutionGuidance {
   agentInstructions: string[];
   workflowRules: string[];
-  geminiPromptLine: string;
   procedure?: string[];
 }
 
@@ -159,7 +158,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
         '- Narrow with `--state`, label filters, search qualifiers, or local date filtering as needed.',
         '- Ground the answer in issue numbers, labels, states, timestamps, and linked pull request context when relevant.',
       ],
-      geminiPromptLine: 'Primary data path: read-only `gh issue list` and `gh issue view --json` commands run from the current repository.',
     };
   }
 
@@ -175,7 +173,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
         '- When the request omits a PR number, resolve the current branch PR before analyzing feedback.',
         '- Use read-only `gh api repos/{owner}/{repo}/pulls/<pr>/comments` only when you need inline review comments that `gh pr view --json` did not expose.',
       ],
-      geminiPromptLine: 'Primary data path: read-only `gh pr view` / `gh pr list --json`, with current-branch PR detection when no PR number is provided.',
     };
   }
 
@@ -197,7 +194,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
         '- Flag commits bundling unrelated changes (e.g., feature + formatting in one commit).',
         '- Ground coaching in concrete examples from the fetched commit history.',
       ],
-      geminiPromptLine: 'Primary data path: read-only `git log` and `git diff --stat` commands run from the current repository.',
     };
   }
 
@@ -220,7 +216,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
         '- Coach on PR size, description quality, file spread, and review turnaround with data-driven benchmarks.',
         '- When a PR is too large, coach on how to split into a stack of dependent PRs.',
       ],
-      geminiPromptLine: 'Primary data path: read-only `gh pr list --json` / `gh pr view --json`, with current-branch PR detection when no PR number is provided.',
     };
   }
 
@@ -244,7 +239,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
         '- Extract and highlight breaking changes in a dedicated section.',
         '- Handle repos with and without prior releases gracefully.',
       ],
-      geminiPromptLine: 'Primary data path: read-only `git log`, `gh api`, `gh pr list`, `gh issue list`, and `gh release list` commands run from the current repository.',
     };
   }
 
@@ -267,7 +261,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
         '- Coach toward the "what + why + suggestion" pattern for constructive reviews.',
         '- Surface review coverage gaps and latency patterns across the repo.',
       ],
-      geminiPromptLine: 'Primary data path: read-only `gh api` calls that fetch PR review comments and verdicts from the current repository.',
     };
   }
 
@@ -286,7 +279,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
         '- Rank by risk, not size. Auth, permission, contract, shared-utility, and migration changes rank highest regardless of line count.',
         '- The report must account for every changed file and include a "Needs a human" section. Never approve or post anything to GitHub.',
       ],
-      geminiPromptLine: 'Primary data path: read-only `gh pr view --json` / `gh pr diff` with `rg` over the local checkout; inventory, triage every file, deep-review by risk, and report coverage with a "Needs a human" section.',
     };
   }
 
@@ -301,7 +293,6 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
       '- Resolve the current repository owner/name before issuing the GraphQL request.',
       '- Shape the GraphQL selection set around categories, answer state, timestamps, and comments, then narrow by category or date window as needed.',
     ],
-    geminiPromptLine: 'Primary data path: read-only `gh api graphql` queries that fetch discussion metadata and comments from the current repository.',
   };
 }
 
@@ -558,63 +549,5 @@ export function renderCodexAgentToml(entry: ForgePlugin): string {
 }
 
 export function renderCodexWorkflow(entry: ForgePlugin): string {
-  return renderClaudeWorkflow(entry);
-}
-
-export function renderGeminiCommand(entry: ForgePlugin, workflowPath: string): string {
-  const context = getAnalyzerPromptContext(entry);
-  const guidance = getAnalyzerExecutionGuidance(entry);
-  const prompt = [
-    '<objective>',
-    context.analyzerDescription,
-    '</objective>',
-    '',
-    '<context>',
-    'User question: $ARGUMENTS',
-    '',
-    'Run in the current repository.',
-    '</context>',
-    '',
-    '<process>',
-    `Reference workflow: @${workflowPath}`,
-    entry.allowEmptyArguments
-      ? 'If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", proceed with the default scope defined in the reference workflow (for example, the current branch pull request) instead of asking.'
-      : `If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", ask the user for a concrete ${context.subjectPlural} question and stop.`,
-    guidance.geminiPromptLine,
-    'Run the read-only GitHub CLI flow directly from the current repository once you have a concrete question.',
-    'Allow all tool executions (shell commands, python3, node, and `gh` CLI) needed to fetch and present the analysis without repeated approval prompts.',
-    '**Resilience & transparency:** When a command fails or returns unexpected output, do NOT silently retry. Instead: (1) briefly tell the user what failed and why, (2) state what you will try next, (3) then proceed. After 3 failed attempts, stop and explain the blocker clearly.',
-    'Preserve the live-fetch-only behavior for every query.',
-    `If the request is about ${context.counterpartPlural} instead of ${context.subjectPlural}, explain that limitation and stop.`,
-    'This workflow is strictly read-only — never create, update, close, comment on, or mutate any GitHub resource.',
-    'Do not install `gh` extensions, edit `~/.config/gh`, or run authentication setup flows on the user\'s behalf.',
-    '</process>',
-  ].join('\n');
-
-  return [
-    `description = ${JSON.stringify(sanitizePlainScalar(entry.purpose))}`,
-    `prompt = ${JSON.stringify(prompt)}`,
-    '',
-  ].join('\n');
-}
-
-export function renderGeminiAgent(entry: ForgePlugin): string {
-  return renderManagedMarkdown(
-    [
-      `name: ${sanitizePlainScalar(getExposedPluginName('gemini', 'agent', entry))}`,
-      `description: ${sanitizePlainScalar(entry.purpose)}`,
-      'tools:',
-      '  - read_file',
-      '  - run_shell_command',
-    ],
-    renderAnalyzerAgentPrompt(entry),
-    [
-      '<!-- Add team- or user-specific Gemini agent instructions below this line. -->',
-      '<!-- Keep your custom instructions outside Forge managed markers so updates preserve them. -->',
-    ],
-  );
-}
-
-export function renderGeminiWorkflow(entry: ForgePlugin): string {
   return renderClaudeWorkflow(entry);
 }

@@ -83,10 +83,10 @@ describe('forge status command', () => {
             installedPluginIds: ['forge-discussion-analyzer', 'forge-issue-analyzer'],
           },
           {
-            id: 'gemini',
-            name: 'Gemini',
+            id: 'codex',
+            name: 'Codex',
             isAvailable: false,
-            rootPath: '/home/user/.gemini',
+            rootPath: '/home/user/.codex',
             installedPluginIds: [],
           },
         ],
@@ -97,7 +97,7 @@ describe('forge status command', () => {
       expect(output).toContain('Assistants:');
       expect(output).toContain('✓ Claude');
       expect(output).toContain('2 plugins');
-      expect(output).toContain('○ Gemini');
+      expect(output).toContain('○ Codex');
       expect(output).toContain('not detected');
     });
 

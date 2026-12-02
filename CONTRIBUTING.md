@@ -32,7 +32,6 @@ src/
       copilot.ts                  # GitHub Copilot adapter
       claude.ts                   # Claude adapter
       codex.ts                    # Codex adapter
-      gemini.ts                   # Gemini adapter
   lib/
     errors.ts                     # UserFacingError hierarchy
 tests/
@@ -55,7 +54,7 @@ Forge uses [Conventional Commits](https://www.conventionalcommits.org/) to **aut
 | Type | Effect | Example |
 |---|---|---|
 | `fix:` | Patch release | `fix: handle empty plugin list` |
-| `feat:` | Minor release | `feat: add Gemini adapter` |
+| `feat:` | Minor release | `feat: add Cursor adapter` |
 | `feat!:` or `BREAKING CHANGE:` footer | **Major release** | `feat!: drop Node 18 support` |
 | `chore:`, `docs:`, `ci:`, `test:` | No release | `docs: update README` |
 
@@ -77,7 +76,7 @@ All changes to `main` must go through a pull request with passing CI. Direct pus
 
 ## Runtime Notes
 
-- Forge installs assistant assets globally under `~/.copilot`, `~/.claude`, `~/.codex`, and `~/.gemini`.
-- Claude, Codex, and Gemini keep static workflow reference files under `~/.{assistant}/forge/workflows`.
+- Forge installs assistant assets globally under `~/.copilot`, `~/.claude`, and `~/.codex`.
+- Claude and Codex keep static workflow reference files under `~/.{assistant}/forge/workflows`.
 - Installed assets instruct the host assistant to run read-only `gh` commands directly in the current repository.
 - Reinstalls clean legacy bundled runtime artifacts from older Forge releases.
