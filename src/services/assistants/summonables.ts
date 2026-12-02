@@ -366,6 +366,15 @@ export const forgePRReviewerEntry: ForgePlugin = {
     'Escalate to a human instead of approving with confidence.',
     'Prefer the matching Forge agent or skill over unrelated skill delegation.',
   ],
+  procedure: [
+    'Phase 0 — Inventory: run `gh pr view <n> --json number,title,baseRefName,headRefName,headRefOid,files` and `gh pr diff <n> --name-only`. Create a fresh ledger at `${TMPDIR:-/tmp}/forge-pr-review-<owner>-<repo>-<n>/ledger.md` listing every changed file with additions/deletions and status `pending`. Do not read file contents yet.',
+    'Phase 1 — Change graph: for each file, tag what it touches (auth/permissions, public API or contract, shared utility, config/infra, data schema/migration, tests, UI). When the local checkout\'s HEAD matches the PR head, use `rg` to count callers of changed exported symbols; otherwise use `gh api repos/{owner}/{repo}/contents/<path>?ref=<sha>` and mark graph coverage `partial`. Record tags and caller counts in the ledger.',
+    'Phase 2 — Triage pass: read each file\'s diff hunk once and write a one-line summary plus a risk score 1-5 to the ledger. Score by blast radius (tags, caller count, contract change), not by line count. Mark each file `scanned`.',
+    'Phase 3 — Deep pass: process files in descending risk order. For each, read the diff plus on-demand context: direct callers, the tests that cover it, and related config. Stop pulling context for a file once the question is answered. Mark it `deep-reviewed` and persist findings to the ledger before moving on.',
+    'Phase 4 — Lenses: run the deep pass as sequential lens passes over the high-risk set — security, correctness, API compatibility, performance, tests. Re-read the ledger at the start of each lens; do not rely on earlier conversation context.',
+    'Budget: if context runs short, stop deep review, leave remaining files as `scanned` (not `deep-reviewed`), and continue to the report. Never silently drop a file.',
+    'Phase 5 — Report: output a coverage table with every file and its status (deep-reviewed / scanned / skipped / flagged), findings ranked by severity with file:line citations, and a mandatory "Needs a human" section listing any risk-4+ file not deep-reviewed, any partial change graph, and anything the agent could not verify.',
+  ],
   metadata: {
     analyzerDomain: 'pr-deep-review',
   },

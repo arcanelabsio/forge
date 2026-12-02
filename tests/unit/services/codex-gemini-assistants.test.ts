@@ -82,6 +82,9 @@ describe('Codex assistant translation', () => {
     expect(prReviewerSkill).not.toContain('forge.mjs');
     expect(prReviewerToml).toContain('You are the Forge PR Reviewer.');
     expect(prReviewerToml).toContain('Phase 0');
+    const prReviewerWorkflow = await readFile(join(tempHomePath, '.codex/forge/workflows/pr-reviewer.md'), 'utf8');
+    expect(prReviewerWorkflow).toContain('1. Phase 0 — Inventory');
+    expect(prReviewerWorkflow).toContain('ledger.md');
 
     expect(commitSkill).toContain('`$forge-commit-craft-coach`');
     expect(commitSkill).toContain('git log');
@@ -329,6 +332,9 @@ describe('Gemini assistant translation', () => {
     expect(prReviewerCommand).not.toContain('forge.mjs');
     expect(prReviewerAgent).toContain('tools:\n  - read_file\n  - run_shell_command');
     expect(prReviewerAgent).toContain('ledger');
+    const prReviewerWorkflow = await readFile(join(tempHomePath, '.gemini/forge/workflows/pr-reviewer.md'), 'utf8');
+    expect(prReviewerWorkflow).toContain('1. Phase 0 — Inventory');
+    expect(prReviewerWorkflow).toContain('Budget: if context runs short');
   });
 
   it('preserves Gemini agent customizations on reinstall', async () => {

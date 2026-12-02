@@ -38,6 +38,13 @@ export interface ForgePlugin {
   commands: ForgePluginCommand[];
   /** Operating principles for the assistant */
   principles: string[];
+  /**
+   * Optional ordered procedure (one step per item, no leading "- ").
+   * Rendered verbatim into every surface that drives execution — agent
+   * prompts, shared workflow files, and Copilot agent/skill — so a
+   * multi-phase plugin cannot lose its steps on any assistant.
+   */
+  procedure?: string[];
   /** Optional metadata for assistant-specific extensions */
   metadata?: Record<string, any>;
 }

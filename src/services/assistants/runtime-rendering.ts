@@ -18,6 +18,7 @@ interface AnalyzerExecutionGuidance {
   agentInstructions: string[];
   workflowRules: string[];
   geminiPromptLine: string;
+  procedure?: string[];
 }
 
 function getAnalyzerDomain(entry: ForgePlugin): AnalyzerDomain {
@@ -113,7 +114,7 @@ function getAnalyzerPromptContext(entry: ForgePlugin): AnalyzerPromptContext {
       roleName: 'Forge PR Reviewer',
       subjectPlural: 'GitHub Pull Request code changes',
       subjectSingularLower: 'pull request',
-      counterpartPlural: 'GitHub Issues, Discussions, and PR structure coaching',
+      counterpartPlural: 'GitHub Issues, Discussions, or PR structure coaching',
       narrowingHint: 'PR number, path globs, or a single review lens',
     };
   }
@@ -135,13 +136,16 @@ const SHARED_RESILIENCE_RULE =
 function getAnalyzerExecutionGuidance(entry: ForgePlugin): AnalyzerExecutionGuidance {
   const domain = getAnalyzerDomain(entry);
   const raw = getAnalyzerExecutionGuidanceRaw(domain);
+  const procedure = entry.procedure ?? [];
   return {
     ...raw,
+    agentInstructions: [...raw.agentInstructions, ...procedure],
     workflowRules: [...raw.workflowRules, SHARED_RESILIENCE_RULE],
+    procedure,
   };
 }
 
-function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): AnalyzerExecutionGuidance {
+function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerExecutionGuidance, 'procedure'> {
 
   if (domain === 'issues') {
     return {
@@ -270,13 +274,9 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): AnalyzerExecut
   if (domain === 'pr-deep-review') {
     return {
       agentInstructions: [
-        'Phase 0 — Inventory: run `gh pr view <n> --json number,title,baseRefName,headRefName,headRefOid,files` and `gh pr diff <n> --name-only`. Create a fresh ledger at `${TMPDIR:-/tmp}/forge-pr-review-<owner>-<repo>-<n>/ledger.md` listing every changed file with additions/deletions and status `pending`. Do not read file contents yet.',
-        'Phase 1 — Change graph: for each file, tag what it touches (auth/permissions, public API or contract, shared utility, config/infra, data schema/migration, tests, UI). When the local repo matches the PR, use `rg` to count callers of changed exported symbols; otherwise use `gh api .../contents/<path>?ref=<sha>` and mark graph coverage `partial`. Record tags and caller counts in the ledger.',
-        'Phase 2 — Triage pass: read each file\'s diff hunk once (`gh pr diff <n>` filtered per file) and write a one-line summary plus a risk score 1-5 to the ledger. Score by blast radius (tags, caller count, contract change), not by line count. Mark each file `scanned`.',
-        'Phase 3 — Deep pass: process files in descending risk order. For each, read the diff plus on-demand context: direct callers, the tests that cover it, and related config. Stop pulling context for a file once the question is answered. Mark it `deep-reviewed` and persist findings to the ledger before moving on.',
-        'Phase 4 — Lenses: run the deep pass as sequential lens passes over the high-risk set — security, correctness, API compatibility, performance, tests. Re-read the ledger at the start of each lens; do not rely on earlier conversation context.',
-        'Budget: if context runs short, stop deep review, leave remaining files as `scanned` (not `deep-reviewed`), and continue to the report. Never silently drop a file.',
-        'Phase 5 — Report: output a coverage table with every file and its status (deep-reviewed / scanned / skipped / flagged), findings ranked by severity with file:line citations, and a mandatory "Needs a human" section listing any risk-4+ file not deep-reviewed, any partial change graph, and anything the agent could not verify.',
+        'Primary data path: read-only `gh pr view --json` and `gh pr diff`, plus `rg` over the local checkout for callers and tests.',
+        'When no PR number is provided, detect the current pull request from the checked-out branch with `gh pr view`.',
+        'Follow the numbered procedure below in order; write the ledger with shell redirection and re-read it between phases.',
       ],
       workflowRules: [
         '- Primary data path: read-only `gh pr view --json` and `gh pr diff`, plus `rg` over the local checkout for callers and tests.',
@@ -448,12 +448,14 @@ export function renderClaudeWorkflow(entry: ForgePlugin): string {
     '',
     'Use read-only GitHub CLI commands directly in the current repository for this workflow.',
     '',
+    ...(guidance.procedure && guidance.procedure.length > 0
+      ? ['Procedure:', ...guidance.procedure.map((step, i) => `${i + 1}. ${step}`), '']
+      : []),
     'Execution rules:',
     ...guidance.workflowRules,
     `- Every query must use a fresh live fetch; do not answer from stale local ${context.subjectSingularLower} notes alone.`,
     `- If the request is about ${context.counterpartPlural} instead of ${context.subjectPlural}, explain that this workflow only covers ${context.subjectPlural} and stop.`,
     '- Allow all tool executions (Bash, Read, python3, node, and `gh` CLI) needed to fetch and present the analysis without repeated approval prompts. Approve the full analysis pipeline up front.',
-    '- **Resilience & transparency:** When a command fails or returns unexpected output, do NOT silently retry with a different approach. Instead: (1) briefly tell the user what failed and why, (2) state what you will try next and why you expect it to work, (3) then proceed. If after 3 attempts you still cannot fetch the data, stop and clearly explain the blocker so the user can unblock you.',
     '- This workflow is strictly read-only. Never create, update, close, comment on, or mutate any GitHub resource.',
     '- Do not install `gh` extensions, edit `~/.config/gh`, or run authentication setup flows on the user\'s behalf.',
     `- Suggest narrowing by ${context.narrowingHint} when the user needs a smaller slice.`,

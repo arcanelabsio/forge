@@ -87,6 +87,10 @@ The first three are data-surfacing analyzers (using `gh` CLI). The last three ar
 
 Lenses run sequentially on every assistant rather than as parallel sub-agents, so one plugin definition renders identically to all four adapters.
 
+### `procedure` (optional)
+
+`ForgePlugin.procedure` is an ordered list of steps for multi-phase plugins. It is the single source for the steps and is rendered into every surface that drives execution: agent prompts (Claude, Codex, Gemini), the shared workflow file (which slash commands and Codex skills load), and Copilot's agent and skill. Entry-point command files reference the workflow instead of repeating the steps. Plugins without a `procedure` render unchanged.
+
 ## Assistant Layouts
 
 | Assistant | Root | Primary Asset | Supplemental Assets |

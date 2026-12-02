@@ -265,5 +265,20 @@ describe('Claude assistant translation', () => {
     expect(workflow).toContain('PR Reviewer Workflow');
     expect(workflow).toContain('Rank by risk, not size');
     expect(workflow).toContain('Needs a human');
+    // The slash command loads only the workflow, so the full procedure must live there.
+    expect(workflow).toContain('Procedure:');
+    expect(workflow).toContain('1. Phase 0 — Inventory');
+    expect(workflow).toContain('forge-pr-review-<owner>-<repo>-<n>/ledger.md');
+    expect(workflow).toContain('Budget: if context runs short');
+    expect(workflow).toContain('Issues, Discussions, or PR structure coaching');
+    expect(agent).toContain('Phase 5 — Report');
+    expect(workflow.match(/Resilience & transparency/g)).toHaveLength(1);
+  });
+
+  it('does not duplicate the resilience rule in shared workflow files', async () => {
+    await assistantInstallService.installDefaultSummonables(tempRepoPath, ['claude'], ['elevate']);
+    const workflow = await readFile(join(tempHomePath, '.claude/forge/workflows/pr-architect.md'), 'utf8');
+    expect(workflow.match(/Resilience & transparency/g)).toHaveLength(1);
+    expect(workflow).not.toContain('Procedure:');
   });
 });
