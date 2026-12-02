@@ -84,7 +84,7 @@ The first three are data-surfacing analyzers (using `gh` CLI). The last three ar
 4. Deep-review in risk order through sequential lenses (security, correctness, API compatibility, performance, tests), re-reading the ledger between passes.
 5. Report per-file coverage (deep-reviewed / scanned / skipped / flagged) with a mandatory "Needs a human" section. It never approves or posts to GitHub.
 
-Lenses run sequentially on every assistant rather than as parallel sub-agents, so one plugin definition renders identically to all four adapters.
+Lenses run sequentially on every assistant rather than as parallel sub-agents, so one plugin definition renders identically to all three adapters.
 
 ### `procedure` (optional)
 
@@ -99,6 +99,12 @@ Lenses run sequentially on every assistant rather than as parallel sub-agents, s
 | Codex | `~/.codex` | `skills/{id}/SKILL.md` | `agents/{id}.md`, `agents/{id}.toml`, `forge/workflows/{local}.md` |
 
 Only workflow reference files remain under `~/.{assistant}/forge/`. The old executable runtime is intentionally gone.
+
+## Retired Assistants
+
+**File:** `src/services/assistants/retired.ts`
+
+An assistant that is no longer supported loses its adapter and becomes one row in `RETIRED_ASSISTANTS` (currently Gemini). Install and uninstall call `cleanupRetiredAssistants()` on every run, whichever assistants are selected, so an upgrade removes what earlier versions wrote there. It touches only Forge-owned locations: `<root>/forge/`, `<root>/commands/forge/`, and `forge-*` Markdown files carrying the managed marker. See ADR-0004.
 
 ## Rendering System
 

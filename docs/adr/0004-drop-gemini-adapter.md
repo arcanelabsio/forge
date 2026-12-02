@@ -1,40 +1,41 @@
 ---
 id: ADR-0004
-title: Gemini CLI is no longer a supported assistant
+title: Gemini CLI is no longer a supported assistant; upgrades clean up its assets
 status: Accepted
 date: 2026-12-02
 ---
 
 ## Context
 
-ADR-0001 established one assistant-agnostic `ForgePlugin` rendered by per-assistant adapters, and at the time Forge shipped four: Claude Code, GitHub Copilot, Codex, and Gemini CLI. Each adapter carries ongoing cost — its own renderers, install layout, legacy-migration paths, unit and smoke coverage — and some of that cost leaked into the shared contract: `ForgePlugin.allowEmptyArguments` and the per-domain `geminiPromptLine` existed only to serve the Gemini TOML command.
+ADR-0001 established one assistant-agnostic `ForgePlugin` rendered by per-assistant adapters, and at the time Forge shipped four: Claude Code, GitHub Copilot, Codex, and Gemini CLI. Copilot, Codex, and Claude Code are the adapters worth investing in; Gemini has no meaningful user base. Its adapter still carried ongoing cost (renderers, install layout, legacy-migration paths, unit and smoke coverage), and some of that cost leaked into the shared contract: `ForgePlugin.allowEmptyArguments` and the per-domain `geminiPromptLine` existed only to serve the Gemini TOML command.
 
 ## Options Considered
 
 ### Option A: Keep the Gemini adapter
-- **Pro:** existing Gemini users keep receiving updates.
-- **Con:** continued maintenance and test surface for an assistant we no longer prioritize; Gemini-only fields stay in the shared contract.
+- **Pro:** nothing changes for anyone who does use it.
+- **Con:** keeps paying maintenance and test cost for an assistant with no real users; Gemini-only fields stay in the shared contract.
 
-### Option B: Remove the adapter, keep a legacy cleanup path for `~/.gemini`
-- **Pro:** upgrading users have Forge-managed Gemini files removed automatically.
-- **Con:** keeps Gemini-specific path knowledge in the codebase indefinitely, contradicting the point of the removal.
+### Option B: Remove the adapter; every install/uninstall cleans up Forge's Gemini assets
+- **Pro:** upgrades leave nothing behind. Forge only looks after the three supported assistants and removes what it created elsewhere.
+- **Con:** a small amount of Gemini knowledge (root directory name) remains, as one row of data.
 
-### Option C: Remove the adapter entirely
-- **Pro:** smallest codebase; the shared contract loses its Gemini-only fields.
-- **Con:** files previously installed under `~/.gemini` are left in place; users must remove them manually (or run `forge --uninstall --assistants gemini` on a release before this change).
+### Option C: Remove the adapter entirely and leave existing files in place
+- **Pro:** smallest code change.
+- **Con:** orphaned Forge files under `~/.gemini` after upgrade, with manual cleanup that only works on 1.x.
 
 ## Decision
 
-Option C. Forge supports Claude Code, GitHub Copilot, and Codex. `--assistants gemini` is rejected as an unknown target.
+Option B. Forge supports Claude Code, GitHub Copilot, and Codex. Gemini becomes a row in `RETIRED_ASSISTANTS` (`src/services/assistants/retired.ts`), and `cleanupRetiredAssistants()` runs on every install and uninstall, whichever assistants are selected. It removes only Forge-owned locations: `~/.gemini/forge/`, `~/.gemini/commands/forge/`, and `forge-*` Markdown agents carrying the Forge managed marker. `--assistants gemini` is rejected as an unknown target.
 
 ## Consequences
 
 ### Positive
-- `AssistantId`, the registry, renderers, and the `ForgePlugin` contract no longer carry Gemini-specific code or fields.
-- The ADR-0001 adapter model is unchanged; re-adding an assistant is still just a new adapter.
+- `AssistantId`, the registry, renderers, and the `ForgePlugin` contract carry no Gemini-specific code or fields.
+- Upgrading is self-cleaning. Retiring another assistant later is the same move: delete its adapter and add a row to `RETIRED_ASSISTANTS`.
 
 ### Negative
-- Previously installed `~/.gemini/commands/forge/`, `~/.gemini/agents/forge-*.md`, and `~/.gemini/forge/workflows/` files are orphaned on upgrade.
+- Customizations a user added inside Forge's Gemini agent files are removed with them. That is acceptable for an unsupported assistant.
 
 ### Risks
-- Scripts that pass `--assistants gemini` now fail; scripts that answered the interactive menu with `4`/`5` now select `All`/nothing, since the menu is renumbered (1 Copilot, 2 Claude, 3 Codex, 4 All).
+- Scripts that pass `--assistants gemini` now fail, and scripts that answered the interactive menu by number are affected by the renumbering (1 Copilot, 2 Claude, 3 Codex, 4 All).
+- The cleanup deletes whole `forge/` and `commands/forge/` directories under `~/.gemini`. Both are Forge's namespace, but a user who put their own files there loses them.

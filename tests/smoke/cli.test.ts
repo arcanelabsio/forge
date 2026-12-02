@@ -314,6 +314,50 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
     });
   });
 
+  describe('retired assistant upgrade path', () => {
+    async function seedGemini1xInstall(): Promise<string> {
+      const geminiRoot = join(tempHomePath, '.gemini');
+      await mkdir(join(geminiRoot, 'commands/forge'), { recursive: true });
+      await mkdir(join(geminiRoot, 'agents'), { recursive: true });
+      await writeFile(join(geminiRoot, 'commands/forge/discussion-analyzer.toml'), 'prompt = "x"\n', 'utf8');
+      await writeFile(
+        join(geminiRoot, 'agents/forge-discussion-analyzer.md'),
+        '<!-- BEGIN FORGE MANAGED BLOCK -->\nx\n<!-- END FORGE MANAGED BLOCK -->\n',
+        'utf8',
+      );
+      await createLegacyRuntime(geminiRoot);
+      await writeFile(join(geminiRoot, 'settings.json'), '{}', 'utf8');
+      return geminiRoot;
+    }
+
+    it('removes Forge-created Gemini assets on any install and keeps the user\'s Gemini config', async () => {
+      const geminiRoot = await seedGemini1xInstall();
+
+      const { exitCode, stdout } = await runCLI(['--assistants', 'claude']);
+
+      expect(exitCode).toBe(0);
+      expect(stdout).toContain('🧹 gemini');
+      expect(await fileExists(join(geminiRoot, 'commands/forge'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'agents/forge-discussion-analyzer.md'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'forge'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'settings.json'))).toBe(true);
+
+      const rerun = await runCLI(['--assistants', 'claude']);
+      expect(rerun.stdout).not.toContain('🧹 gemini');
+    }, 20000);
+
+    it('removes Forge-created Gemini assets on uninstall', async () => {
+      const geminiRoot = await seedGemini1xInstall();
+
+      const { exitCode, stdout } = await runCLI(['--uninstall']);
+
+      expect(exitCode).toBe(0);
+      expect(stdout).toContain('🧹 gemini');
+      expect(await fileExists(join(geminiRoot, 'commands/forge'))).toBe(false);
+      expect(await fileExists(join(geminiRoot, 'settings.json'))).toBe(true);
+    }, 20000);
+  });
+
   describe('uninstall flow', () => {
     it('removes installed Forge assets and legacy runtime leftovers without touching unrelated assistant files', async () => {
       const claudeRoot = join(tempHomePath, '.claude');

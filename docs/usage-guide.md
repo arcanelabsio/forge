@@ -61,7 +61,7 @@ Your custom instructions here — Forge will never overwrite this section.
 - Add your own instructions inside the `BEGIN USER CUSTOMIZATIONS` / `END USER CUSTOMIZATIONS` markers
 - Leave the Forge-managed section unchanged
 - Reinstalls replace only the Forge-managed block, so your custom instructions stay intact
-- This works across all four assistants
+- This works across all three assistants
 
 ## Plugin Reference
 
@@ -102,3 +102,7 @@ This is by design. Forge installs into `~/.copilot`, `~/.claude`, and `~/.codex`
 ### Legacy runtime cleanup
 
 If you used an older version of Forge that shipped a bundled runtime, reinstalling will automatically clean up those legacy files (`forge/bin`, `forge/dist`, `forge/node_modules`, etc.).
+
+### Retired assistants (Gemini CLI)
+
+Forge 2.0 dropped Gemini CLI. Every install or uninstall removes what earlier Forge versions wrote under `~/.gemini`, whichever assistants you select: `~/.gemini/forge/`, `~/.gemini/commands/forge/`, and `forge-*` agent files that carry the Forge managed marker. Your own Gemini configuration and files are left alone. Customizations you added inside Forge's Gemini agent files are removed with them.

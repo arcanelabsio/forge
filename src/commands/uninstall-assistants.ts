@@ -3,6 +3,8 @@ import path from 'node:path';
 import { assistantInstallService } from '../services/assistants/install.js';
 import { AssistantId, AssistantOperationResult } from '../contracts/assistants.js';
 import { PluginGroup } from '../services/assistants/summonables.js';
+import { cleanupRetiredAssistants } from '../services/assistants/retired.js';
+import { buildRetiredCleanupLines } from './install-assistants.js';
 
 const DEFAULT_ASSISTANTS: AssistantId[] = ['copilot', 'claude', 'codex'];
 
@@ -35,6 +37,14 @@ export async function uninstallAssistantsCommand(
     } else if (result.status === 'failed') {
       hadFailure = true;
     }
+  }
+
+  const retiredResults = await cleanupRetiredAssistants();
+  for (const line of buildRetiredCleanupLines(retiredResults, { interactive: false, verbose: options.verbose })) {
+    console.log(line);
+  }
+  if (retiredResults.length > 0) {
+    removedAnyAssets = true;
   }
 
   if (removedAnyAssets) {

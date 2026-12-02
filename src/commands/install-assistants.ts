@@ -11,6 +11,7 @@ import {
   resolvePluginGroups,
 } from '../services/assistants/summonables.js';
 import { getExposedPluginName } from '../services/assistants/exposure.js';
+import { cleanupRetiredAssistants, RetiredAssistantCleanupResult } from '../services/assistants/retired.js';
 
 const DEFAULT_ASSISTANTS: AssistantId[] = ['copilot', 'claude', 'codex'];
 const INTERACTIVE_CHOICES: Array<{
@@ -68,7 +69,9 @@ export async function installAssistantsCommand(
         hasSuccess = true;
       }
     }
-    
+
+    printRetiredCleanup(await cleanupRetiredAssistants(), { interactive, verbose: options.verbose, styling });
+
     if (hasSuccess) {
       const successMessage = buildSuccessMessage(requestedAssistants, pluginGroups);
       if (interactive) {
@@ -410,6 +413,39 @@ export function buildInteractiveOperationLines(result: AssistantOperationResult)
   }
 
   return lines;
+}
+
+export function buildRetiredCleanupLines(
+  results: RetiredAssistantCleanupResult[],
+  options: { interactive: boolean; verbose?: boolean },
+): string[] {
+  const lines: string[] = [];
+  for (const result of results) {
+    const count = result.removedPaths.length;
+    lines.push(options.interactive
+      ? `Removed retired ${result.name} assets`
+      : `🧹 ${result.id.padEnd(10)}: removed ${count} Forge asset${count === 1 ? '' : 's'} (${result.name} is no longer supported)`);
+    if (options.verbose) {
+      lines.push(...result.removedPaths.map((removedPath) => `   · removed ${removedPath}`));
+    }
+  }
+  return lines;
+}
+
+function printRetiredCleanup(
+  results: RetiredAssistantCleanupResult[],
+  options: { interactive: boolean; verbose?: boolean; styling: InstallStyling },
+): void {
+  const lines = buildRetiredCleanupLines(results, options);
+  if (lines.length === 0) {
+    return;
+  }
+  for (const line of lines) {
+    console.log(options.interactive && !line.startsWith('   ·') ? `  ${options.styling.green('✓')} ${line}` : line);
+  }
+  if (options.interactive) {
+    console.log('');
+  }
 }
 
 function printInteractiveOperationResult(result: AssistantOperationResult, styling: InstallStyling): void {

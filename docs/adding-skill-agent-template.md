@@ -133,7 +133,7 @@ node dist/cli.js --assistants codex
 ## Done Criteria
 
 - New plugin appears in `forgePlugins`.
-- All four assistant systems install valid assets for the new id.
+- All three assistant systems install valid assets for the new id.
 - Installed assets explain the correct read-only `gh` path for the new plugin.
 - Managed and user customization markers remain intact after reinstall.
 - Legacy bundled runtime files are still cleaned up on reinstall.
