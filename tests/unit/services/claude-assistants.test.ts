@@ -267,11 +267,13 @@ describe('Claude assistant translation', () => {
     expect(workflow).toContain('Needs a human');
     // The slash command loads only the workflow, so the full procedure must live there.
     expect(workflow).toContain('Procedure:');
-    expect(workflow).toContain('1. Phase 0 — Inventory');
+    expect(workflow).toContain('1. Inventory');
     expect(workflow).toContain('forge-pr-review-<owner>-<repo>-<n>/ledger.md');
     expect(workflow).toContain('Budget: if context runs short');
     expect(workflow).toContain('Issues, Discussions, or PR structure coaching');
-    expect(agent).toContain('Phase 5 — Report');
+    expect(agent).toContain('Step 6 — Report');
+    expect(workflow).toContain('6. Report');
+    expect(workflow).not.toMatch(/Phase \d/);
     expect(workflow.match(/Resilience & transparency/g)).toHaveLength(1);
   });
 

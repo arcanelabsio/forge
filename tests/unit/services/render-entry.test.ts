@@ -8,10 +8,10 @@ describe('Copilot entry renderer procedure', () => {
     const skill = entryRenderer.renderSkillMarkdown(forgePRReviewerEntry);
 
     expect(agent).toContain('## Procedure');
-    expect(agent).toContain('1. Phase 0 — Inventory');
+    expect(agent).toContain('1. Inventory');
     expect(agent).toContain('Needs a human');
     expect(skill).toContain('Procedure (follow in order):');
-    expect(skill).toContain('1. Phase 0 — Inventory');
+    expect(skill).toContain('1. Inventory');
     expect(skill).toContain('ledger.md');
   });
 

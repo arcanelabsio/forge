@@ -139,7 +139,7 @@ function getAnalyzerExecutionGuidance(entry: ForgePlugin): AnalyzerExecutionGuid
   const procedure = entry.procedure ?? [];
   return {
     ...raw,
-    agentInstructions: [...raw.agentInstructions, ...procedure],
+    agentInstructions: [...raw.agentInstructions, ...procedure.map((step, i) => `Step ${i + 1} — ${step}`)],
     workflowRules: [...raw.workflowRules, SHARED_RESILIENCE_RULE],
     procedure,
   };
@@ -276,13 +276,13 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerE
       agentInstructions: [
         'Primary data path: read-only `gh pr view --json` and `gh pr diff`, plus `rg` over the local checkout for callers and tests.',
         'When no PR number is provided, detect the current pull request from the checked-out branch with `gh pr view`.',
-        'Follow the numbered procedure below in order; write the ledger with shell redirection and re-read it between phases.',
+        'Follow Steps 1-6 below in order; write the ledger with shell redirection and re-read it between steps.',
       ],
       workflowRules: [
         '- Primary data path: read-only `gh pr view --json` and `gh pr diff`, plus `rg` over the local checkout for callers and tests.',
         '- When the request omits a PR number, resolve the current branch PR before reviewing.',
         '- Never paste the whole PR into context. Inventory first, triage every file, then deep-review in risk order.',
-        '- Keep state in the per-run ledger file; rebuild it from a fresh fetch each run and re-read it between phases.',
+        '- Keep state in the per-run ledger file; rebuild it from a fresh fetch each run and re-read it between steps.',
         '- Rank by risk, not size. Auth, permission, contract, shared-utility, and migration changes rank highest regardless of line count.',
         '- The report must account for every changed file and include a "Needs a human" section. Never approve or post anything to GitHub.',
       ],
@@ -577,7 +577,9 @@ export function renderGeminiCommand(entry: ForgePlugin, workflowPath: string): s
     '',
     '<process>',
     `Reference workflow: @${workflowPath}`,
-    `If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", ask the user for a concrete ${context.subjectPlural} question and stop.`,
+    entry.allowEmptyArguments
+      ? 'If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", proceed with the default scope defined in the reference workflow (for example, the current branch pull request) instead of asking.'
+      : `If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", ask the user for a concrete ${context.subjectPlural} question and stop.`,
     guidance.geminiPromptLine,
     'Run the read-only GitHub CLI flow directly from the current repository once you have a concrete question.',
     'Allow all tool executions (shell commands, python3, node, and `gh` CLI) needed to fetch and present the analysis without repeated approval prompts.',

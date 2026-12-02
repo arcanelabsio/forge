@@ -91,6 +91,10 @@ Lenses run sequentially on every assistant rather than as parallel sub-agents, s
 
 `ForgePlugin.procedure` is an ordered list of steps for multi-phase plugins. It is the single source for the steps and is rendered into every surface that drives execution: agent prompts (Claude, Codex, Gemini), the shared workflow file (which slash commands and Codex skills load), and Copilot's agent and skill. Entry-point command files reference the workflow instead of repeating the steps. Plugins without a `procedure` render unchanged.
 
+### `allowEmptyArguments` (optional)
+
+By default, Gemini commands invoked with no arguments ask the user for a concrete question and stop. Set `allowEmptyArguments: true` when the plugin has a sensible default scope (for example, `forge-pr-reviewer` reviews the current branch's PR), and the command proceeds with the workflow's default scope instead.
+
 ## Assistant Layouts
 
 | Assistant | Root | Primary Asset | Supplemental Assets |

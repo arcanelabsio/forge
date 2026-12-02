@@ -81,9 +81,9 @@ describe('Codex assistant translation', () => {
     expect(prReviewerSkill).toContain('gh pr diff');
     expect(prReviewerSkill).not.toContain('forge.mjs');
     expect(prReviewerToml).toContain('You are the Forge PR Reviewer.');
-    expect(prReviewerToml).toContain('Phase 0');
+    expect(prReviewerToml).toContain('Step 1 — Inventory');
     const prReviewerWorkflow = await readFile(join(tempHomePath, '.codex/forge/workflows/pr-reviewer.md'), 'utf8');
-    expect(prReviewerWorkflow).toContain('1. Phase 0 — Inventory');
+    expect(prReviewerWorkflow).toContain('1. Inventory');
     expect(prReviewerWorkflow).toContain('ledger.md');
 
     expect(commitSkill).toContain('`$forge-commit-craft-coach`');
@@ -332,8 +332,14 @@ describe('Gemini assistant translation', () => {
     expect(prReviewerCommand).not.toContain('forge.mjs');
     expect(prReviewerAgent).toContain('tools:\n  - read_file\n  - run_shell_command');
     expect(prReviewerAgent).toContain('ledger');
+
+    // Empty arguments: pr-reviewer proceeds with the current-branch PR; others keep the ask-and-stop guard.
+    expect(prReviewerCommand).toContain('proceed with the default scope defined in the reference workflow');
+    expect(prReviewerCommand).not.toContain('ask the user for a concrete');
+    expect(prArchCommand).toContain('ask the user for a concrete');
+    expect(prArchCommand).not.toContain('proceed with the default scope');
     const prReviewerWorkflow = await readFile(join(tempHomePath, '.gemini/forge/workflows/pr-reviewer.md'), 'utf8');
-    expect(prReviewerWorkflow).toContain('1. Phase 0 — Inventory');
+    expect(prReviewerWorkflow).toContain('1. Inventory');
     expect(prReviewerWorkflow).toContain('Budget: if context runs short');
   });
 
