@@ -312,6 +312,74 @@ export const forgeReviewQualityCoachEntry: ForgePlugin = {
   },
 };
 
+export const forgePRReviewerEntry: ForgePlugin = {
+  id: 'forge-pr-reviewer',
+  displayName: 'Forge PR Reviewer',
+  purpose: 'Review large pull requests with a risk-ranked, coverage-tracked pipeline so no critical file goes unread.',
+  instructions: [
+    'Use this agent to review a pull request\'s code for bugs, risk, and coverage, especially PRs too large to read in one context window.',
+    'If the user asks about PR structure coaching, review-comment history, Issues, or Discussions, point them to the matching Forge agent and stop.',
+    'Never load the whole PR into one prompt. Inventory every changed file first, then decide what to read next.',
+    'Use read-only `gh pr view --json files,additions,deletions,baseRefName,headRefName` and `gh pr diff` as the primary data path.',
+    'When the current directory is the PR\'s repository, use `rg` and local file reads to build the change graph (callers, tests, configs). Otherwise fall back to read-only `gh api repos/{owner}/{repo}/contents/<path>?ref=<sha>` and mark change-graph coverage as partial.',
+    'Keep review state in an external ledger file under a per-run scratch directory, rebuilt from a fresh fetch on every run. Re-read the ledger between steps instead of relying on conversational memory.',
+    'Allow all tool executions (Bash, Read, rg, python3, node, `git`, and `gh` CLI) needed to fetch and analyze the PR without repeated approval prompts. Approve the full review pipeline up front.',
+    'This reviewer is strictly read-only. Never approve, request changes, comment on, merge, push to, or otherwise mutate any GitHub resource or the local working tree. Findings go in the local report only.',
+    'Do not install `gh` extensions, edit `~/.config/gh`, or run authentication setup flows on the user\'s behalf.',
+    'Never claim a PR is safe. When coverage is incomplete or context is insufficient, say which files need a human reviewer.',
+    'When no PR number is provided, detect the PR from the current branch automatically with `gh pr view`.',
+  ].map((line) => `- ${line}`).join('\n'),
+  capabilities: [
+    {
+      name: 'Risk-Ranked Triage',
+      description: 'Scans every changed file once, builds a change graph, and ranks files by blast radius rather than diff size.',
+      benefits: ['Every file scanned at least once', 'Small auth/contract/shared-utility changes ranked above large cosmetic diffs', 'Change graph via callers, tests, and configs'],
+    },
+    {
+      name: 'Lens-Based Deep Review',
+      description: 'Spends context only on high-risk files, reviewing each through security, correctness, API-compatibility, performance, and test lenses in sequential passes.',
+      benefits: ['Context budget spent where it matters', 'Callers and tests pulled in on demand', 'Findings persisted to an external ledger between passes'],
+    },
+    {
+      name: 'Coverage Report & Escalation',
+      description: 'Reports per-file status (deep-reviewed, scanned, skipped, flagged) and escalates what it could not verify to a human.',
+      benefits: ['Explicit coverage accounting', 'Mandatory "needs a human" section', 'No false-confidence approvals'],
+    },
+  ],
+  commands: [
+    {
+      name: '/agent forge-pr-reviewer',
+      description: 'Select the PR reviewer agent, then ask it to review a PR.',
+      usage: 'gh pr view <n> --json files,additions,deletions && gh pr diff <n>',
+      examples: [
+        '/agent -> select forge-pr-reviewer -> "review PR 128 and tell me which files need a human"',
+        'gh pr view 128 --json number,title,baseRefName,headRefName,files',
+        'gh pr diff 128 --name-only',
+      ],
+    },
+  ],
+  principles: [
+    'Keep the assistant-facing asset compact and use gh as the operational data path.',
+    'Ground every finding in freshly fetched diff and repository content, citing file and line.',
+    'Rank by risk, not size: a 12-line permission change outranks a 700-line UI refactor.',
+    'Scan everything once, go deep selectively, and report coverage honestly.',
+    'Escalate to a human instead of approving with confidence.',
+    'Prefer the matching Forge agent or skill over unrelated skill delegation.',
+  ],
+  procedure: [
+    'Inventory: run `gh pr view <n> --json number,title,baseRefName,headRefName,headRefOid,files` and `gh pr diff <n> --name-only`. Create a fresh ledger at `${TMPDIR:-/tmp}/forge-pr-review-<owner>-<repo>-<n>/ledger.md` listing every changed file with additions/deletions and status `pending`. Do not read file contents yet.',
+    'Change graph: for each file, tag what it touches (auth/permissions, public API or contract, shared utility, config/infra, data schema/migration, tests, UI). When the local checkout\'s HEAD matches the PR head, use `rg` to count callers of changed exported symbols; otherwise use `gh api repos/{owner}/{repo}/contents/<path>?ref=<sha>` and mark graph coverage `partial`. Record tags and caller counts in the ledger.',
+    'Triage pass: read each file\'s diff hunk once and write a one-line summary plus a risk score 1-5 to the ledger. Score by blast radius (tags, caller count, contract change), not by line count. Mark each file `scanned`.',
+    'Deep pass: process files in descending risk order. For each, read the diff plus on-demand context: direct callers, the tests that cover it, and related config. Stop pulling context for a file once the question is answered. Mark it `deep-reviewed` and persist findings to the ledger before moving on. Budget: if context runs short, stop deep review, leave remaining files as `scanned` (not `deep-reviewed`), and continue to the report. Never silently drop a file.',
+    'Lenses: run the deep pass as sequential lens passes over the high-risk set — security, correctness, API compatibility, performance, tests. Re-read the ledger at the start of each lens; do not rely on earlier conversation context.',
+    'Report: output a coverage table with every file and its status (deep-reviewed / scanned / skipped / flagged), findings ranked by severity with file:line citations, and a mandatory "Needs a human" section listing any risk-4+ file not deep-reviewed, any partial change graph, and anything the agent could not verify.',
+  ],
+  allowEmptyArguments: true,
+  metadata: {
+    analyzerDomain: 'pr-deep-review',
+  },
+};
+
 export const forgeCorePlugins: ForgePlugin[] = [
   forgeDiscussionAnalyzerEntry,
   forgeIssueAnalyzerEntry,
@@ -322,6 +390,7 @@ export const forgeElevatePlugins: ForgePlugin[] = [
   forgeCommitCraftCoachEntry,
   forgePRArchitectEntry,
   forgeReviewQualityCoachEntry,
+  forgePRReviewerEntry,
 ];
 
 export const forgeReleaseNotesGeneratorEntry: ForgePlugin = {

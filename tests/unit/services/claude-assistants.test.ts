@@ -241,4 +241,46 @@ describe('Claude assistant translation', () => {
     expect(workflow).toContain('git log');
     expect(workflow).toContain('gh release list');
   });
+
+  it('renders Claude assets for the PR reviewer with the risk-ranked coverage pipeline', async () => {
+    const [result] = await assistantInstallService.installDefaultSummonables(tempRepoPath, ['claude'], ['elevate']);
+    const commandPath = join(tempHomePath, '.claude/commands/forge/pr-reviewer.md');
+    const agentPath = join(tempHomePath, '.claude/agents/forge-pr-reviewer.md');
+    const workflowPath = join(tempHomePath, '.claude/forge/workflows/pr-reviewer.md');
+
+    expect(result.status).toBe('success');
+
+    const command = await readFile(commandPath, 'utf8');
+    const agent = await readFile(agentPath, 'utf8');
+    const workflow = await readFile(workflowPath, 'utf8');
+
+    expect(command).toContain('---\nname: forge:pr-reviewer');
+    expect(command).toContain(`@${workflowPath}`);
+    expect(agent).toContain('You are the Forge PR Reviewer.');
+    expect(agent).toContain('`gh pr diff');
+    expect(agent).toContain('ledger');
+    expect(agent).toContain('Needs a human');
+    expect(agent).toContain('strictly read-only');
+    expect(agent).not.toContain('forge.mjs');
+    expect(workflow).toContain('PR Reviewer Workflow');
+    expect(workflow).toContain('Rank by risk, not size');
+    expect(workflow).toContain('Needs a human');
+    // The slash command loads only the workflow, so the full procedure must live there.
+    expect(workflow).toContain('Procedure:');
+    expect(workflow).toContain('1. Inventory');
+    expect(workflow).toContain('forge-pr-review-<owner>-<repo>-<n>/ledger.md');
+    expect(workflow).toContain('Budget: if context runs short');
+    expect(workflow).toContain('Issues, Discussions, or PR structure coaching');
+    expect(agent).toContain('Step 6 — Report');
+    expect(workflow).toContain('6. Report');
+    expect(workflow).not.toMatch(/Phase \d/);
+    expect(workflow.match(/Resilience & transparency/g)).toHaveLength(1);
+  });
+
+  it('does not duplicate the resilience rule in shared workflow files', async () => {
+    await assistantInstallService.installDefaultSummonables(tempRepoPath, ['claude'], ['elevate']);
+    const workflow = await readFile(join(tempHomePath, '.claude/forge/workflows/pr-architect.md'), 'utf8');
+    expect(workflow.match(/Resilience & transparency/g)).toHaveLength(1);
+    expect(workflow).not.toContain('Procedure:');
+  });
 });

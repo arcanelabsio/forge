@@ -32,6 +32,12 @@ export class EntryRenderer {
     }
     lines.push('');
 
+    if (entry.procedure && entry.procedure.length > 0) {
+      lines.push('## Procedure');
+      entry.procedure.forEach((step, i) => lines.push(`${i + 1}. ${step}`));
+      lines.push('');
+    }
+
     if (entry.commands.length > 0) {
       lines.push('## Commands');
       lines.push('');
@@ -84,6 +90,12 @@ export class EntryRenderer {
     lines.push('Follow these instructions:');
     for (const line of instructionLines) {
       lines.push(`- ${line}`);
+    }
+
+    if (entry.procedure && entry.procedure.length > 0) {
+      lines.push('');
+      lines.push('Procedure (follow in order):');
+      entry.procedure.forEach((step, i) => lines.push(`${i + 1}. ${step}`));
     }
 
     if (entry.commands.length > 0) {

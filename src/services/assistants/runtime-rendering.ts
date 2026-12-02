@@ -2,7 +2,7 @@ import { ForgePlugin } from '../../contracts/forge-plugin.js';
 import { FORGE_MANAGED_END, FORGE_MANAGED_START, FORGE_USER_END, FORGE_USER_START } from './copilot.js';
 import { getExposedPluginName, getPluginRoute } from './exposure.js';
 
-type AnalyzerDomain = 'discussions' | 'issues' | 'pr-reviews' | 'commit-craft' | 'pr-architecture' | 'review-quality' | 'release-notes';
+type AnalyzerDomain = 'discussions' | 'issues' | 'pr-reviews' | 'commit-craft' | 'pr-architecture' | 'review-quality' | 'release-notes' | 'pr-deep-review';
 
 interface AnalyzerPromptContext {
   analyzerDescription: string;
@@ -18,6 +18,7 @@ interface AnalyzerExecutionGuidance {
   agentInstructions: string[];
   workflowRules: string[];
   geminiPromptLine: string;
+  procedure?: string[];
 }
 
 function getAnalyzerDomain(entry: ForgePlugin): AnalyzerDomain {
@@ -28,6 +29,7 @@ function getAnalyzerDomain(entry: ForgePlugin): AnalyzerDomain {
   if (domain === 'pr-architecture') return 'pr-architecture';
   if (domain === 'review-quality') return 'review-quality';
   if (domain === 'release-notes') return 'release-notes';
+  if (domain === 'pr-deep-review') return 'pr-deep-review';
   return 'discussions';
 }
 
@@ -105,6 +107,18 @@ function getAnalyzerPromptContext(entry: ForgePlugin): AnalyzerPromptContext {
     };
   }
 
+  if (domain === 'pr-deep-review') {
+    return {
+      analyzerDescription: 'Review large pull requests with a risk-ranked, coverage-tracked pipeline so no critical file goes unread.',
+      workflowTitle: 'PR Reviewer Workflow',
+      roleName: 'Forge PR Reviewer',
+      subjectPlural: 'GitHub Pull Request code changes',
+      subjectSingularLower: 'pull request',
+      counterpartPlural: 'GitHub Issues, Discussions, or PR structure coaching',
+      narrowingHint: 'PR number, path globs, or a single review lens',
+    };
+  }
+
   return {
     analyzerDescription: 'Analyze GitHub Discussions for the current repository using read-only gh CLI live fetches.',
     workflowTitle: 'Discussion Analyzer Workflow',
@@ -122,13 +136,16 @@ const SHARED_RESILIENCE_RULE =
 function getAnalyzerExecutionGuidance(entry: ForgePlugin): AnalyzerExecutionGuidance {
   const domain = getAnalyzerDomain(entry);
   const raw = getAnalyzerExecutionGuidanceRaw(domain);
+  const procedure = entry.procedure ?? [];
   return {
     ...raw,
+    agentInstructions: [...raw.agentInstructions, ...procedure.map((step, i) => `Step ${i + 1} — ${step}`)],
     workflowRules: [...raw.workflowRules, SHARED_RESILIENCE_RULE],
+    procedure,
   };
 }
 
-function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): AnalyzerExecutionGuidance {
+function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): Omit<AnalyzerExecutionGuidance, 'procedure'> {
 
   if (domain === 'issues') {
     return {
@@ -251,6 +268,25 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): AnalyzerExecut
         '- Surface review coverage gaps and latency patterns across the repo.',
       ],
       geminiPromptLine: 'Primary data path: read-only `gh api` calls that fetch PR review comments and verdicts from the current repository.',
+    };
+  }
+
+  if (domain === 'pr-deep-review') {
+    return {
+      agentInstructions: [
+        'Primary data path: read-only `gh pr view --json` and `gh pr diff`, plus `rg` over the local checkout for callers and tests.',
+        'When no PR number is provided, detect the current pull request from the checked-out branch with `gh pr view`.',
+        'Follow Steps 1-6 below in order; write the ledger with shell redirection and re-read it between steps.',
+      ],
+      workflowRules: [
+        '- Primary data path: read-only `gh pr view --json` and `gh pr diff`, plus `rg` over the local checkout for callers and tests.',
+        '- When the request omits a PR number, resolve the current branch PR before reviewing.',
+        '- Never paste the whole PR into context. Inventory first, triage every file, then deep-review in risk order.',
+        '- Keep state in the per-run ledger file; rebuild it from a fresh fetch each run and re-read it between steps.',
+        '- Rank by risk, not size. Auth, permission, contract, shared-utility, and migration changes rank highest regardless of line count.',
+        '- The report must account for every changed file and include a "Needs a human" section. Never approve or post anything to GitHub.',
+      ],
+      geminiPromptLine: 'Primary data path: read-only `gh pr view --json` / `gh pr diff` with `rg` over the local checkout; inventory, triage every file, deep-review by risk, and report coverage with a "Needs a human" section.',
     };
   }
 
@@ -412,12 +448,14 @@ export function renderClaudeWorkflow(entry: ForgePlugin): string {
     '',
     'Use read-only GitHub CLI commands directly in the current repository for this workflow.',
     '',
+    ...(guidance.procedure && guidance.procedure.length > 0
+      ? ['Procedure:', ...guidance.procedure.map((step, i) => `${i + 1}. ${step}`), '']
+      : []),
     'Execution rules:',
     ...guidance.workflowRules,
     `- Every query must use a fresh live fetch; do not answer from stale local ${context.subjectSingularLower} notes alone.`,
     `- If the request is about ${context.counterpartPlural} instead of ${context.subjectPlural}, explain that this workflow only covers ${context.subjectPlural} and stop.`,
     '- Allow all tool executions (Bash, Read, python3, node, and `gh` CLI) needed to fetch and present the analysis without repeated approval prompts. Approve the full analysis pipeline up front.',
-    '- **Resilience & transparency:** When a command fails or returns unexpected output, do NOT silently retry with a different approach. Instead: (1) briefly tell the user what failed and why, (2) state what you will try next and why you expect it to work, (3) then proceed. If after 3 attempts you still cannot fetch the data, stop and clearly explain the blocker so the user can unblock you.',
     '- This workflow is strictly read-only. Never create, update, close, comment on, or mutate any GitHub resource.',
     '- Do not install `gh` extensions, edit `~/.config/gh`, or run authentication setup flows on the user\'s behalf.',
     `- Suggest narrowing by ${context.narrowingHint} when the user needs a smaller slice.`,
@@ -539,7 +577,9 @@ export function renderGeminiCommand(entry: ForgePlugin, workflowPath: string): s
     '',
     '<process>',
     `Reference workflow: @${workflowPath}`,
-    `If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", ask the user for a concrete ${context.subjectPlural} question and stop.`,
+    entry.allowEmptyArguments
+      ? 'If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", proceed with the default scope defined in the reference workflow (for example, the current branch pull request) instead of asking.'
+      : `If $ARGUMENTS is empty or still appears as the literal placeholder "$ARGUMENTS", ask the user for a concrete ${context.subjectPlural} question and stop.`,
     guidance.geminiPromptLine,
     'Run the read-only GitHub CLI flow directly from the current repository once you have a concrete question.',
     'Allow all tool executions (shell commands, python3, node, and `gh` CLI) needed to fetch and present the analysis without repeated approval prompts.',
