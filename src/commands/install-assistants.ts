@@ -26,6 +26,10 @@ const INTERACTIVE_CHOICES: Array<{
   { choice: '4', label: 'All', pathLabel: 'install every supported assistant', assistants: DEFAULT_ASSISTANTS },
 ];
 
+// Pressing Enter selects DEFAULT_ASSISTANTS; derive the prompt label from the menu so it can't drift.
+export const DEFAULT_INTERACTIVE_CHOICE =
+  INTERACTIVE_CHOICES.find((choice) => choice.assistants === DEFAULT_ASSISTANTS)?.choice ?? '';
+
 type InstallStyling = {
   bold(value: string): string;
   cyan(value: string): string;
@@ -100,7 +104,7 @@ async function resolveAssistantSelection(version: string | undefined, styling: I
 
   try {
     console.log(renderInteractiveInstallerScreen(version ?? '0.0.0', styling));
-    const answer = (await rl.question(styling.bold('  Choice [5]: '))).trim().toLowerCase();
+    const answer = (await rl.question(styling.bold(`  Choice [${DEFAULT_INTERACTIVE_CHOICE}]: `))).trim().toLowerCase();
     const selection = resolveInteractiveAssistantChoice(answer);
 
     if (selection) {
