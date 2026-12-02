@@ -1,6 +1,6 @@
 # AGENTS.md — Forge
 
-> Authoritative guide for AI coding assistants (Claude Code, Codex, Copilot, Gemini) working in this repo. `CLAUDE.md` imports this file via `@AGENTS.md`; edit here, not there.
+> Authoritative guide for AI coding assistants (Claude Code, Codex, Copilot) working in this repo. `CLAUDE.md` imports this file via `@AGENTS.md`; edit here, not there.
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Forge is a single CLI that installs read-only GitHub workflow plugins into multi
 ## Invariants that must not be broken
 
 1. **No bundled runtime.** `forge/bin`, `forge/dist`, `forge/node_modules`, `forge/VERSION`, `forge/package.json`, `forge-file-manifest.json` — all legacy artifacts are removed on install and must never return. If a capability seems to need one, rethink the plugin shape.
-2. **All plugin IDs prefixed `forge-`.** The first segment is the Claude/Gemini namespace. Example: `forge-discussion-analyzer` → `forge:discussion-analyzer`.
+2. **All plugin IDs prefixed `forge-`.** The first segment is the Claude command namespace. Example: `forge-discussion-analyzer` → `forge:discussion-analyzer`.
 3. **One source of truth per capability.** If two assistants appear to need different prose, the difference belongs in the adapter, not in diverging plugin definitions.
 4. **CI-green before publish.** `npm run build && npm test` and `npx forge-ai-assist --assistants all --plugins all` (non-interactive install) must both succeed.
 
@@ -26,7 +26,7 @@ Forge is a single CLI that installs read-only GitHub workflow plugins into multi
 
 - **Plugin contract:** `src/contracts/forge-plugin.ts`
 - **Plugin definitions (single source of truth):** `src/services/assistants/summonables.ts`
-- **Adapters:** `src/services/assistants/{claude,codex,copilot,gemini}.ts`
+- **Adapters:** `src/services/assistants/{claude,codex,copilot}.ts`
 - **Adapter interface & registry:** `src/services/assistants/registry.ts`
 - **Native renderers:** `src/services/assistants/runtime-rendering.ts`
 - **Install service:** `src/services/assistants/install.ts`

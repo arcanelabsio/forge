@@ -45,12 +45,6 @@ export interface ForgePlugin {
    * multi-step plugin cannot lose its steps on any assistant.
    */
   procedure?: string[];
-  /**
-   * When true, invoking the plugin with no arguments is valid: the assistant
-   * proceeds with the plugin's default scope (e.g., the current branch PR)
-   * instead of stopping to ask for a question.
-   */
-  allowEmptyArguments?: boolean;
   /** Optional metadata for assistant-specific extensions */
   metadata?: Record<string, any>;
 }

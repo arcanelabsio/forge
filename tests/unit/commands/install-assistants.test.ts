@@ -26,25 +26,26 @@ describe('interactive installer screen', () => {
     expect(output).toContain('Which assistant(s) would you like to install for?');
     expect(output).toContain('1) GitHub Copilot');
     expect(output).toContain('2) Claude Code');
-    expect(output).toContain('3) Gemini');
-    expect(output).toContain('4) Codex');
-    expect(output).toContain('5) All');
+    expect(output).toContain('3) Codex');
+    expect(output).toContain('4) All');
+    expect(output).not.toContain('Gemini');
   });
 
   it('maps interactive choices to assistant selections', () => {
-    expect(resolveInteractiveAssistantChoice('')).toEqual(['copilot', 'claude', 'codex', 'gemini']);
+    expect(resolveInteractiveAssistantChoice('')).toEqual(['copilot', 'claude', 'codex']);
     expect(resolveInteractiveAssistantChoice('1')).toEqual(['copilot']);
     expect(resolveInteractiveAssistantChoice('2')).toEqual(['claude']);
-    expect(resolveInteractiveAssistantChoice('3')).toEqual(['gemini']);
-    expect(resolveInteractiveAssistantChoice('4')).toEqual(['codex']);
-    expect(resolveInteractiveAssistantChoice('5')).toEqual(['copilot', 'claude', 'codex', 'gemini']);
+    expect(resolveInteractiveAssistantChoice('3')).toEqual(['codex']);
+    expect(resolveInteractiveAssistantChoice('4')).toEqual(['copilot', 'claude', 'codex']);
+    expect(resolveInteractiveAssistantChoice('5')).toBeNull();
+    expect(resolveInteractiveAssistantChoice('gemini')).toBeNull();
     expect(resolveInteractiveAssistantChoice('unknown')).toBeNull();
   });
 
   it('builds an install summary for single-runtime and all-runtime installs', () => {
     expect(buildInteractiveInstallSummary(['codex'])).toContain('Installing for Codex');
     expect(buildInteractiveInstallSummary(['codex'])).toContain('~/.codex');
-    expect(buildInteractiveInstallSummary(['copilot', 'claude', 'codex', 'gemini'])).toContain('Installing Forge globally');
+    expect(buildInteractiveInstallSummary(['copilot', 'claude', 'codex'])).toContain('Installing Forge globally');
   });
 
   it('resolves plugin groups to the correct plugin sets', () => {
@@ -88,7 +89,7 @@ describe('interactive installer screen', () => {
     ]);
 
     expect(buildInteractiveOperationLines({
-      id: 'gemini',
+      id: 'claude',
       status: 'skipped',
       message: 'already up to date',
     })).toEqual(['Already up to date']);
@@ -170,12 +171,12 @@ describe('buildSuccessMessage (matrix output)', () => {
   });
 
   it('shows correct invocation names per assistant', () => {
-    const output = buildSuccessMessage(['copilot', 'claude', 'codex', 'gemini'], ['core']);
+    const output = buildSuccessMessage(['copilot', 'claude', 'codex'], ['core']);
 
     expect(output).toContain('Copilot');
     expect(output).toContain('Claude');
     expect(output).toContain('Codex');
-    expect(output).toContain('Gemini');
+    expect(output).not.toContain('Gemini');
 
     expect(output).toContain('/agent forge-discussion-analyzer');
     expect(output).toContain('/forge:discussion-analyzer');

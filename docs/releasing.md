@@ -21,7 +21,7 @@ Forge uses [Conventional Commits](https://www.conventionalcommits.org/). The com
 | `fix:` | `fix: handle empty plugin list` | Patch (1.1.24 → 1.1.25) |
 | `perf:` | `perf: cache registry lookups` | Patch |
 | `refactor:` | `refactor: simplify adapter interface` | Patch |
-| `feat:` | `feat: add Gemini adapter` | Minor (1.1.24 → 1.2.0) |
+| `feat:` | `feat: add Cursor adapter` | Minor (1.1.24 → 1.2.0) |
 | `feat!:` | `feat!: drop Node 18 support` | **Major** (1.1.24 → 2.0.0) |
 | `BREAKING CHANGE:` footer | (any type with this footer) | **Major** |
 | `chore:`, `docs:`, `ci:`, `test:` | `docs: update README` | **No release** |
@@ -63,7 +63,7 @@ npx forge-ai-assist@latest
 npm_config_prefer_online=true npx forge-ai-assist@latest
 ```
 
-Expected: assistant assets are installed under `~/.copilot`, `~/.claude`, `~/.codex`, and `~/.gemini`.
+Expected: assistant assets are installed under `~/.copilot`, `~/.claude`, and `~/.codex`.
 
 ## Secrets Required
 

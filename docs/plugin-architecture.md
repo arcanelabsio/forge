@@ -4,7 +4,7 @@ This document describes how Forge plugins are defined, rendered, installed, and 
 
 ## Core Design Principles
 
-1. **Define once, render to many.** A plugin is defined as a single `ForgePlugin`. Claude, Copilot, Gemini, and Codex each render that definition into their own native format.
+1. **Define once, render to many.** A plugin is defined as a single `ForgePlugin`. Claude, Copilot, and Codex each render that definition into their own native format.
 2. **Strictly read-only.** Installed assets must never create, update, close, comment on, or mutate any GitHub resource.
 3. **Direct `gh` execution.** The installed assets tell the host assistant to use read-only `gh` commands directly. Forge no longer ships an assistant-side Node runtime.
 4. **Live-fetch-only.** Every answer must come from a fresh GitHub fetch at execution time.
@@ -19,7 +19,6 @@ ForgePlugin (assistant-agnostic definition)
        ├── AssistantAdapter.render(entry) ──► Native format per assistant
        │      ├── Claude: Markdown command + agent + workflow
        │      ├── Copilot: Markdown agent + skill
-       │      ├── Gemini: TOML command + agent + workflow
        │      └── Codex: Markdown skill + agent (md+toml) + workflow
        │
        └── AssistantInstallService
@@ -55,7 +54,7 @@ interface ForgePlugin {
 ### Naming Convention
 
 - `id` must be prefixed with `forge-`.
-- The first segment becomes the Claude/Gemini namespace.
+- The first segment becomes the Claude command namespace.
 - Example: `forge-discussion-analyzer` becomes `forge:discussion-analyzer`.
 
 ### Instructions Contract
@@ -89,11 +88,7 @@ Lenses run sequentially on every assistant rather than as parallel sub-agents, s
 
 ### `procedure` (optional)
 
-`ForgePlugin.procedure` is an ordered list of steps for multi-phase plugins. It is the single source for the steps and is rendered into every surface that drives execution: agent prompts (Claude, Codex, Gemini), the shared workflow file (which slash commands and Codex skills load), and Copilot's agent and skill. Entry-point command files reference the workflow instead of repeating the steps. Plugins without a `procedure` render unchanged.
-
-### `allowEmptyArguments` (optional)
-
-By default, Gemini commands invoked with no arguments ask the user for a concrete question and stop. Set `allowEmptyArguments: true` when the plugin has a sensible default scope (for example, `forge-pr-reviewer` reviews the current branch's PR), and the command proceeds with the workflow's default scope instead.
+`ForgePlugin.procedure` is an ordered list of steps for multi-phase plugins. It is the single source for the steps and is rendered into every surface that drives execution: agent prompts (Claude, Codex), the shared workflow file (which slash commands and Codex skills load), and Copilot's agent and skill. Entry-point command files reference the workflow instead of repeating the steps. Plugins without a `procedure` render unchanged.
 
 ## Assistant Layouts
 
@@ -101,7 +96,6 @@ By default, Gemini commands invoked with no arguments ask the user for a concret
 |-----------|------|---------------|---------------------|
 | Claude | `~/.claude` | `commands/{namespace}/{local}.md` | `agents/{id}.md`, `forge/workflows/{local}.md` |
 | Copilot | `~/.copilot` | `agents/{id}.agent.md` | `skills/{id}/SKILL.md` |
-| Gemini | `~/.gemini` | `commands/{namespace}/{local}.toml` | `agents/{id}.md`, `forge/workflows/{local}.md` |
 | Codex | `~/.codex` | `skills/{id}/SKILL.md` | `agents/{id}.md`, `agents/{id}.toml`, `forge/workflows/{local}.md` |
 
 Only workflow reference files remain under `~/.{assistant}/forge/`. The old executable runtime is intentionally gone.
@@ -115,9 +109,6 @@ Key renderers:
 - `renderClaudeCommand`
 - `renderClaudeAgent`
 - `renderClaudeWorkflow`
-- `renderGeminiCommand`
-- `renderGeminiAgent`
-- `renderGeminiWorkflow`
 - `renderCodexSkill`
 - `renderCodexAgent`
 - `renderCodexAgentToml`

@@ -19,7 +19,7 @@ export function getExposedPluginName(
 ): string {
   switch (surface) {
     case 'command':
-      if (assistantId === 'claude' || assistantId === 'gemini') {
+      if (assistantId === 'claude') {
         return toNamespacedPluginName(entry.id);
       }
       return entry.id;

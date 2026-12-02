@@ -12,7 +12,7 @@ import {
 } from '../services/assistants/summonables.js';
 import { getExposedPluginName } from '../services/assistants/exposure.js';
 
-const DEFAULT_ASSISTANTS: AssistantId[] = ['copilot', 'claude', 'codex', 'gemini'];
+const DEFAULT_ASSISTANTS: AssistantId[] = ['copilot', 'claude', 'codex'];
 const INTERACTIVE_CHOICES: Array<{
   choice: string;
   label: string;
@@ -21,9 +21,8 @@ const INTERACTIVE_CHOICES: Array<{
 }> = [
   { choice: '1', label: 'GitHub Copilot', pathLabel: '~/.copilot', assistants: ['copilot'] },
   { choice: '2', label: 'Claude Code', pathLabel: '~/.claude', assistants: ['claude'] },
-  { choice: '3', label: 'Gemini', pathLabel: '~/.gemini', assistants: ['gemini'] },
-  { choice: '4', label: 'Codex', pathLabel: '~/.codex', assistants: ['codex'] },
-  { choice: '5', label: 'All', pathLabel: 'install every supported assistant', assistants: DEFAULT_ASSISTANTS },
+  { choice: '3', label: 'Codex', pathLabel: '~/.codex', assistants: ['codex'] },
+  { choice: '4', label: 'All', pathLabel: 'install every supported assistant', assistants: DEFAULT_ASSISTANTS },
 ];
 
 type InstallStyling = {
@@ -233,10 +232,6 @@ function printInstallTargets(
   if (assistantIds.includes('codex')) {
     console.log(`Installing Forge Codex assets to ${path.join(os.homedir(), '.codex')}...`);
   }
-
-  if (assistantIds.includes('gemini')) {
-    console.log(`Installing Forge Gemini assets to ${path.join(os.homedir(), '.gemini')}...`);
-  }
 }
 
 interface AssistantColumn {
@@ -249,7 +244,6 @@ const ASSISTANT_COLUMNS: AssistantColumn[] = [
   { id: 'copilot', label: 'Copilot', invocationPrefix: '/agent ' },
   { id: 'claude', label: 'Claude', invocationPrefix: '/' },
   { id: 'codex', label: 'Codex', invocationPrefix: '$' },
-  { id: 'gemini', label: 'Gemini', invocationPrefix: '/' },
 ];
 
 function getPluginInvocationName(assistantId: AssistantId, entry: ForgePlugin): string {
@@ -260,8 +254,6 @@ function getPluginInvocationName(assistantId: AssistantId, entry: ForgePlugin): 
       return getExposedPluginName('claude', 'command', entry);
     case 'codex':
       return getExposedPluginName('codex', 'skill', entry);
-    case 'gemini':
-      return getExposedPluginName('gemini', 'command', entry);
   }
 }
 
@@ -339,8 +331,8 @@ export function renderInteractiveInstallerScreen(version: string, styling: Insta
   ].map((line) => styling.cyan(line));
 
   const runtimeLines = INTERACTIVE_CHOICES.map((choice) => {
-    if (choice.choice === '5') {
-      return `  ${styling.bold('5)')} ${styling.bold('All')}`;
+    if (choice.choice === '4') {
+      return `  ${styling.bold('4)')} ${styling.bold('All')}`;
     }
 
     return `  ${styling.bold(`${choice.choice})`)} ${padLabel(choice.label, 15)} ${styling.dim(`(${choice.pathLabel})`)}`;
@@ -351,7 +343,7 @@ export function renderInteractiveInstallerScreen(version: string, styling: Insta
     ...bannerLines,
     '',
     `  ${styling.bold(`Forge v${version}`)}`,
-    `  ${styling.dim('Read-only GitHub analysis asset installer for GitHub Copilot, Claude Code, Gemini, and Codex.')}`,
+    `  ${styling.dim('Read-only GitHub analysis asset installer for GitHub Copilot, Claude Code, and Codex.')}`,
     '',
     `  ${styling.bold('Which assistant(s) would you like to install for?')}`,
     '',
@@ -375,8 +367,6 @@ export function resolveInteractiveAssistantChoice(answer: string): AssistantId[]
       return ['copilot'];
     case 'claude':
       return ['claude'];
-    case 'gemini':
-      return ['gemini'];
     case 'codex':
       return ['codex'];
     case 'all':
@@ -391,7 +381,7 @@ export function buildInteractiveInstallSummary(
   styling: InstallStyling = createInstallStyling(false),
 ): string {
   if (assistantIds.length === DEFAULT_ASSISTANTS.length) {
-    return `\n  ${styling.green('Installing Forge globally')} ${styling.dim('to ~/.copilot, ~/.claude, ~/.gemini, and ~/.codex')}\n`;
+    return `\n  ${styling.green('Installing Forge globally')} ${styling.dim('to ~/.copilot, ~/.claude, and ~/.codex')}\n`;
   }
 
   const selected = assistantIds[0];
@@ -447,8 +437,6 @@ function getRuntimeLabel(assistantId: AssistantId): string {
       return 'GitHub Copilot';
     case 'claude':
       return 'Claude Code';
-    case 'gemini':
-      return 'Gemini';
     case 'codex':
       return 'Codex';
   }
@@ -460,8 +448,6 @@ function getInstallRootLabel(assistantId: AssistantId): string {
       return '~/.copilot';
     case 'claude':
       return '~/.claude';
-    case 'gemini':
-      return '~/.gemini';
     case 'codex':
       return '~/.codex';
   }
@@ -475,8 +461,6 @@ function getInteractiveAssetLines(assistantId: AssistantId): string[] {
       return ['Installed command', 'Installed agent', 'Installed workflow'];
     case 'codex':
       return ['Installed skill', 'Installed agents', 'Installed workflow'];
-    case 'gemini':
-      return ['Installed command', 'Installed agent', 'Installed workflow'];
   }
 }
 

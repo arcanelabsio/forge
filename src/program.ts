@@ -37,11 +37,11 @@ export async function createProgram(): Promise<Command> {
 
   program
     .name(EXECUTABLE_NAME)
-    .description("Install or remove Forge assistant assets for Copilot, Claude, Codex, and Gemini.")
+    .description("Install or remove Forge assistant assets for Copilot, Claude, and Codex.")
     .version(manifest.version ?? "0.0.0", "-v, --version", "output the current version")
     .option("--cwd <path>", "The working directory to run the command in.", process.cwd())
     .option("--verbose", "Show detailed installer update output.")
-    .option("--assistants <targets>", "Install or remove assistant assets for: all, copilot, claude, codex, or gemini.")
+    .option("--assistants <targets>", "Install or remove assistant assets for: all, copilot, claude, or codex.")
     .option("--plugins <group>", "Plugin group to install: core (default), elevate, ops, or all.")
     .option("--uninstall", "Remove Forge assistant assets instead of installing them.")
     .hook("preAction", (thisCommand) => {
@@ -92,17 +92,15 @@ function parseAssistantSelection(value?: string): AssistantId[] | undefined {
   const normalized = value.trim().toLowerCase();
   switch (normalized) {
     case 'all':
-      return ['copilot', 'claude', 'codex', 'gemini'];
+      return ['copilot', 'claude', 'codex'];
     case 'copilot':
       return ['copilot'];
     case 'claude':
       return ['claude'];
     case 'codex':
       return ['codex'];
-    case 'gemini':
-      return ['gemini'];
     default:
-      throw new Error(`Unknown assistant target "${value}". Use one of: all, copilot, claude, codex, gemini.`);
+      throw new Error(`Unknown assistant target "${value}". Use one of: all, copilot, claude, codex.`);
   }
 }
 

@@ -18,17 +18,11 @@ describe('assistant exposure naming', () => {
     expect(forgePRArchitectEntry.id).toBe('forge-pr-architect');
     expect(forgeReviewQualityCoachEntry.id).toBe('forge-review-quality-coach');
     expect(getExposedPluginName('claude', 'command', forgeDiscussionAnalyzerEntry)).toBe('forge:discussion-analyzer');
-    expect(getExposedPluginName('gemini', 'command', forgeDiscussionAnalyzerEntry)).toBe('forge:discussion-analyzer');
     expect(getExposedPluginName('claude', 'command', forgeIssueAnalyzerEntry)).toBe('forge:issue-analyzer');
-    expect(getExposedPluginName('gemini', 'command', forgeIssueAnalyzerEntry)).toBe('forge:issue-analyzer');
     expect(getExposedPluginName('claude', 'command', forgePRCommentsAnalyzerEntry)).toBe('forge:pr-comments-analyzer');
-    expect(getExposedPluginName('gemini', 'command', forgePRCommentsAnalyzerEntry)).toBe('forge:pr-comments-analyzer');
     expect(getExposedPluginName('claude', 'command', forgeCommitCraftCoachEntry)).toBe('forge:commit-craft-coach');
-    expect(getExposedPluginName('gemini', 'command', forgeCommitCraftCoachEntry)).toBe('forge:commit-craft-coach');
     expect(getExposedPluginName('claude', 'command', forgePRArchitectEntry)).toBe('forge:pr-architect');
-    expect(getExposedPluginName('gemini', 'command', forgePRArchitectEntry)).toBe('forge:pr-architect');
     expect(getExposedPluginName('claude', 'command', forgeReviewQualityCoachEntry)).toBe('forge:review-quality-coach');
-    expect(getExposedPluginName('gemini', 'command', forgeReviewQualityCoachEntry)).toBe('forge:review-quality-coach');
   });
 
   it('keeps agent and skill ids stable for Copilot, Codex, and Claude agents', () => {
