@@ -241,4 +241,29 @@ describe('Claude assistant translation', () => {
     expect(workflow).toContain('git log');
     expect(workflow).toContain('gh release list');
   });
+
+  it('renders Claude assets for the PR reviewer with the risk-ranked coverage pipeline', async () => {
+    const [result] = await assistantInstallService.installDefaultSummonables(tempRepoPath, ['claude'], ['elevate']);
+    const commandPath = join(tempHomePath, '.claude/commands/forge/pr-reviewer.md');
+    const agentPath = join(tempHomePath, '.claude/agents/forge-pr-reviewer.md');
+    const workflowPath = join(tempHomePath, '.claude/forge/workflows/pr-reviewer.md');
+
+    expect(result.status).toBe('success');
+
+    const command = await readFile(commandPath, 'utf8');
+    const agent = await readFile(agentPath, 'utf8');
+    const workflow = await readFile(workflowPath, 'utf8');
+
+    expect(command).toContain('---\nname: forge:pr-reviewer');
+    expect(command).toContain(`@${workflowPath}`);
+    expect(agent).toContain('You are the Forge PR Reviewer.');
+    expect(agent).toContain('`gh pr diff');
+    expect(agent).toContain('ledger');
+    expect(agent).toContain('Needs a human');
+    expect(agent).toContain('strictly read-only');
+    expect(agent).not.toContain('forge.mjs');
+    expect(workflow).toContain('PR Reviewer Workflow');
+    expect(workflow).toContain('Rank by risk, not size');
+    expect(workflow).toContain('Needs a human');
+  });
 });

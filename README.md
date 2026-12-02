@@ -99,7 +99,7 @@ npx forge-ai-assist@latest status
 | Group | Plugins | Installed by default? |
 |-------|---------|----------------------|
 | **Core** | Discussion Analyzer, Issue Analyzer, PR Comments Analyzer | Yes |
-| **Elevate** | Commit Craft Coach, PR Architect, Review Quality Coach | `--plugins elevate` |
+| **Elevate** | Commit Craft Coach, PR Architect, Review Quality Coach, PR Reviewer | `--plugins elevate` |
 | **Ops** | Release Notes Generator | `--plugins ops` |
 
 ## Supported Assistants

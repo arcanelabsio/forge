@@ -71,12 +71,21 @@ Every plugin must include:
 ### `metadata.analyzerDomain`
 
 `metadata.analyzerDomain` drives prompt wording in `src/services/assistants/runtime-rendering.ts`.
-Current values are `'discussions'`, `'issues'`, `'pr-reviews'`, `'commit-craft'`, `'pr-architecture'`, and `'review-quality'`.
+Current values are `'discussions'`, `'issues'`, `'pr-reviews'`, `'commit-craft'`, `'pr-architecture'`, `'review-quality'`, `'release-notes'`, and `'pr-deep-review'`.
 
 The first three are data-surfacing analyzers (using `gh` CLI). The last three are coaching-oriented plugins that interpret patterns and guide developers:
 - `commit-craft`: Uses `git log` / `git diff --stat` to coach on commit quality and conventions.
 - `pr-architecture`: Uses `gh pr list --json` / `gh pr view --json` to coach on PR structure and reviewability.
 - `review-quality`: Uses `gh api` pulls endpoints to coach on code review depth and actionability.
+
+`pr-deep-review` (`forge-pr-reviewer`) reviews the code itself, designed for PRs larger than one context window. Because Forge ships no runtime, the control loop is expressed entirely in the prompt plus a per-run ledger file:
+1. Inventory every changed file (`gh pr view --json files`, `gh pr diff --name-only`) without reading contents.
+2. Build a change graph (callers/tests/configs via `rg` on a local checkout; `gh api .../contents` fallback marked `partial`).
+3. Triage-scan every file once and score by blast radius, not line count.
+4. Deep-review in risk order through sequential lenses (security, correctness, API compatibility, performance, tests), re-reading the ledger between passes.
+5. Report per-file coverage (deep-reviewed / scanned / skipped / flagged) with a mandatory "Needs a human" section. It never approves or posts to GitHub.
+
+Lenses run sequentially on every assistant rather than as parallel sub-agents, so one plugin definition renders identically to all four adapters.
 
 ## Assistant Layouts
 

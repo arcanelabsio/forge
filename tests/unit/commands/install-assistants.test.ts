@@ -55,9 +55,9 @@ describe('interactive installer screen', () => {
     expect(resolvePluginGroups([])).toEqual([]);
 
     expect(forgeCorePlugins).toHaveLength(3);
-    expect(forgeElevatePlugins).toHaveLength(3);
+    expect(forgeElevatePlugins).toHaveLength(4);
     expect(forgeOpsPlugins).toHaveLength(1);
-    expect(forgePlugins).toHaveLength(7);
+    expect(forgePlugins).toHaveLength(8);
 
     const coreIds = forgeCorePlugins.map((p) => p.id);
     expect(coreIds).toContain('forge-discussion-analyzer');
@@ -68,6 +68,7 @@ describe('interactive installer screen', () => {
     expect(elevateIds).toContain('forge-commit-craft-coach');
     expect(elevateIds).toContain('forge-pr-architect');
     expect(elevateIds).toContain('forge-review-quality-coach');
+    expect(elevateIds).toContain('forge-pr-reviewer');
 
     const opsIds = forgeOpsPlugins.map((p) => p.id);
     expect(opsIds).toContain('forge-release-notes-generator');

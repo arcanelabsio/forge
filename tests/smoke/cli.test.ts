@@ -155,6 +155,8 @@ describe('CLI Smoke Tests - Installer Lifecycle', () => {
       expect(await fileExists(join(claudeRoot, 'commands/forge/commit-craft-coach.md'))).toBe(true);
       expect(await fileExists(join(claudeRoot, 'commands/forge/pr-architect.md'))).toBe(true);
       expect(await fileExists(join(claudeRoot, 'commands/forge/review-quality-coach.md'))).toBe(true);
+      expect(await fileExists(join(copilotRoot, 'agents/forge-pr-reviewer.agent.md'))).toBe(true);
+      expect(await fileExists(join(claudeRoot, 'commands/forge/pr-reviewer.md'))).toBe(true);
 
       // Core plugins should NOT be installed with --plugins elevate
       expect(await fileExists(join(copilotRoot, 'agents/forge-discussion-analyzer.agent.md'))).toBe(false);

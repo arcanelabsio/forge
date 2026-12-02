@@ -2,7 +2,7 @@ import { ForgePlugin } from '../../contracts/forge-plugin.js';
 import { FORGE_MANAGED_END, FORGE_MANAGED_START, FORGE_USER_END, FORGE_USER_START } from './copilot.js';
 import { getExposedPluginName, getPluginRoute } from './exposure.js';
 
-type AnalyzerDomain = 'discussions' | 'issues' | 'pr-reviews' | 'commit-craft' | 'pr-architecture' | 'review-quality' | 'release-notes';
+type AnalyzerDomain = 'discussions' | 'issues' | 'pr-reviews' | 'commit-craft' | 'pr-architecture' | 'review-quality' | 'release-notes' | 'pr-deep-review';
 
 interface AnalyzerPromptContext {
   analyzerDescription: string;
@@ -28,6 +28,7 @@ function getAnalyzerDomain(entry: ForgePlugin): AnalyzerDomain {
   if (domain === 'pr-architecture') return 'pr-architecture';
   if (domain === 'review-quality') return 'review-quality';
   if (domain === 'release-notes') return 'release-notes';
+  if (domain === 'pr-deep-review') return 'pr-deep-review';
   return 'discussions';
 }
 
@@ -102,6 +103,18 @@ function getAnalyzerPromptContext(entry: ForgePlugin): AnalyzerPromptContext {
       subjectSingularLower: 'release',
       counterpartPlural: 'GitHub Discussions and code review analysis',
       narrowingHint: 'ref range, date range, or label filters',
+    };
+  }
+
+  if (domain === 'pr-deep-review') {
+    return {
+      analyzerDescription: 'Review large pull requests with a risk-ranked, coverage-tracked pipeline so no critical file goes unread.',
+      workflowTitle: 'PR Reviewer Workflow',
+      roleName: 'Forge PR Reviewer',
+      subjectPlural: 'GitHub Pull Request code changes',
+      subjectSingularLower: 'pull request',
+      counterpartPlural: 'GitHub Issues, Discussions, and PR structure coaching',
+      narrowingHint: 'PR number, path globs, or a single review lens',
     };
   }
 
@@ -251,6 +264,29 @@ function getAnalyzerExecutionGuidanceRaw(domain: AnalyzerDomain): AnalyzerExecut
         '- Surface review coverage gaps and latency patterns across the repo.',
       ],
       geminiPromptLine: 'Primary data path: read-only `gh api` calls that fetch PR review comments and verdicts from the current repository.',
+    };
+  }
+
+  if (domain === 'pr-deep-review') {
+    return {
+      agentInstructions: [
+        'Phase 0 — Inventory: run `gh pr view <n> --json number,title,baseRefName,headRefName,headRefOid,files` and `gh pr diff <n> --name-only`. Create a fresh ledger at `${TMPDIR:-/tmp}/forge-pr-review-<owner>-<repo>-<n>/ledger.md` listing every changed file with additions/deletions and status `pending`. Do not read file contents yet.',
+        'Phase 1 — Change graph: for each file, tag what it touches (auth/permissions, public API or contract, shared utility, config/infra, data schema/migration, tests, UI). When the local repo matches the PR, use `rg` to count callers of changed exported symbols; otherwise use `gh api .../contents/<path>?ref=<sha>` and mark graph coverage `partial`. Record tags and caller counts in the ledger.',
+        'Phase 2 — Triage pass: read each file\'s diff hunk once (`gh pr diff <n>` filtered per file) and write a one-line summary plus a risk score 1-5 to the ledger. Score by blast radius (tags, caller count, contract change), not by line count. Mark each file `scanned`.',
+        'Phase 3 — Deep pass: process files in descending risk order. For each, read the diff plus on-demand context: direct callers, the tests that cover it, and related config. Stop pulling context for a file once the question is answered. Mark it `deep-reviewed` and persist findings to the ledger before moving on.',
+        'Phase 4 — Lenses: run the deep pass as sequential lens passes over the high-risk set — security, correctness, API compatibility, performance, tests. Re-read the ledger at the start of each lens; do not rely on earlier conversation context.',
+        'Budget: if context runs short, stop deep review, leave remaining files as `scanned` (not `deep-reviewed`), and continue to the report. Never silently drop a file.',
+        'Phase 5 — Report: output a coverage table with every file and its status (deep-reviewed / scanned / skipped / flagged), findings ranked by severity with file:line citations, and a mandatory "Needs a human" section listing any risk-4+ file not deep-reviewed, any partial change graph, and anything the agent could not verify.',
+      ],
+      workflowRules: [
+        '- Primary data path: read-only `gh pr view --json` and `gh pr diff`, plus `rg` over the local checkout for callers and tests.',
+        '- When the request omits a PR number, resolve the current branch PR before reviewing.',
+        '- Never paste the whole PR into context. Inventory first, triage every file, then deep-review in risk order.',
+        '- Keep state in the per-run ledger file; rebuild it from a fresh fetch each run and re-read it between phases.',
+        '- Rank by risk, not size. Auth, permission, contract, shared-utility, and migration changes rank highest regardless of line count.',
+        '- The report must account for every changed file and include a "Needs a human" section. Never approve or post anything to GitHub.',
+      ],
+      geminiPromptLine: 'Primary data path: read-only `gh pr view --json` / `gh pr diff` with `rg` over the local checkout; inventory, triage every file, deep-review by risk, and report coverage with a "Needs a human" section.',
     };
   }
 

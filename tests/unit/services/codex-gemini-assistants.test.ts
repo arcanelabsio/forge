@@ -75,6 +75,14 @@ describe('Codex assistant translation', () => {
     const prArchSkill = await readFile(prArchSkillPath, 'utf8');
     const reviewAgent = await readFile(reviewAgentPath, 'utf8');
 
+    const prReviewerSkill = await readFile(join(tempHomePath, '.codex/skills/forge-pr-reviewer/SKILL.md'), 'utf8');
+    const prReviewerToml = await readFile(join(tempHomePath, '.codex/agents/forge-pr-reviewer.toml'), 'utf8');
+    expect(prReviewerSkill).toContain('`$forge-pr-reviewer`');
+    expect(prReviewerSkill).toContain('gh pr diff');
+    expect(prReviewerSkill).not.toContain('forge.mjs');
+    expect(prReviewerToml).toContain('You are the Forge PR Reviewer.');
+    expect(prReviewerToml).toContain('Phase 0');
+
     expect(commitSkill).toContain('`$forge-commit-craft-coach`');
     expect(commitSkill).toContain('git log');
     expect(commitSkill).not.toContain('forge.mjs');
@@ -313,6 +321,14 @@ describe('Gemini assistant translation', () => {
     expect(prArchCommand).toContain('gh pr list --json');
     expect(reviewCommand).toContain('gh api');
     expect(reviewAgent).toContain('`gh api repos/{owner}/{repo}/pulls');
+
+    const prReviewerCommand = await readFile(join(tempHomePath, '.gemini/commands/forge/pr-reviewer.toml'), 'utf8');
+    const prReviewerAgent = await readFile(join(tempHomePath, '.gemini/agents/forge-pr-reviewer.md'), 'utf8');
+    expect(prReviewerCommand).toContain('gh pr diff');
+    expect(prReviewerCommand).toContain('Needs a human');
+    expect(prReviewerCommand).not.toContain('forge.mjs');
+    expect(prReviewerAgent).toContain('tools:\n  - read_file\n  - run_shell_command');
+    expect(prReviewerAgent).toContain('ledger');
   });
 
   it('preserves Gemini agent customizations on reinstall', async () => {
