@@ -3,6 +3,7 @@ import {
   buildInteractiveOperationLines,
   buildInteractiveInstallSummary,
   buildSuccessMessage,
+  DEFAULT_INTERACTIVE_CHOICE,
   renderInteractiveInstallerScreen,
   resolveInteractiveAssistantChoice,
   renderPluginGroupPicker,
@@ -40,6 +41,13 @@ describe('interactive installer screen', () => {
     expect(resolveInteractiveAssistantChoice('5')).toBeNull();
     expect(resolveInteractiveAssistantChoice('gemini')).toBeNull();
     expect(resolveInteractiveAssistantChoice('unknown')).toBeNull();
+  });
+
+  it('labels the default choice with the menu entry that Enter selects', () => {
+    expect(DEFAULT_INTERACTIVE_CHOICE).toBe('4');
+    expect(resolveInteractiveAssistantChoice(DEFAULT_INTERACTIVE_CHOICE)).toEqual(
+      resolveInteractiveAssistantChoice(''),
+    );
   });
 
   it('builds an install summary for single-runtime and all-runtime installs', () => {
